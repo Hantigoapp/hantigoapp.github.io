@@ -65,7 +65,7 @@ grant  execute on function public.admin_delete_sale(uuid)                       
 -- Payments approved before this file existed: one row each (price by plan, date of the request).
 insert into public.payments (user_id, email, plan, amount, days, phone, method, status, waafi_ref, source, created_at, done_at)
 select p.id, p.email, coalesce(p.plan, 'person'),
-       case when coalesce(p.plan, 'person') = 'business' then 7 else 3 end, 30, p.phone,
+       case when coalesce(p.plan, 'person') = 'business' then 12 else 3 end, 30, p.phone,
        case when p.pay_ref ilike '%[WaafiPay]%' then 'WaafiPay' else 'EVC Plus' end, 'approved',
        nullif(left(regexp_replace(coalesce(p.pay_ref, ''), '^(\[[^]]*\]\s*)+', ''), 60), ''),
        'hore', coalesce(p.pay_requested_at, now()), coalesce(p.pay_requested_at, now())
