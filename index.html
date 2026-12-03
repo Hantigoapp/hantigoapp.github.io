@@ -988,7 +988,6 @@ html[data-skin="1"],html[data-skin="2"]{--violet:#7a4fd1}
 @media (max-width:420px){.sdd>summary{flex-wrap:wrap}.sdv{margin-inline-start:auto}}
 /* 👥 several accounts on one email */
 .acv-list{display:grid;gap:10px}
-.sklock{margin:0;display:grid;gap:4px;padding:10px 12px;border-radius:12px;background:var(--accent-soft);border:1px solid var(--line)}.sklock small{color:var(--muted);font-size:.82rem}
 /* company switcher in the app header (several accounts on one email) */
 .cosw{position:relative;flex:1 1 220px;min-width:0}
 #coSwBtn{width:100%;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-align:left;min-height:46px}
@@ -6809,9 +6808,7 @@ html[data-mode="business"] #hubSw{grid-template-columns:repeat(var(--hn,4),minma
 BK_KINDS.push("stk");
 HUBS.stk=["📦",["Bakhaarka","Inventory"],["Alaabta, tirada iyo qiimaha: iibku wuu dhimayaa, iibsashaduna way kordhinaysaa","Items, quantity and prices: a sale lowers it, a purchase raises it"]];
 HUB_OF.skPanel="stk";
-const stkAll0=()=>items.filter(i=>i.kind==="stk"&&!i.del&&(i.mode||"business")==="business").sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
-/* AM 2026-12-03: a company sees ONLY its registered inventory type; items from other types' lists are hidden everywhere (kept, never shown) */
-const stkAll=()=>stkMine(stkAll0());
+const stkAll=()=>items.filter(i=>i.kind==="stk"&&!i.del&&(i.mode||"business")==="business").sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
 /* v189 (AM 2026-11-26): corrections. Deleted items stay as a hidden record (del:1) so the owner sees what was deleted, when and why, and can bring it back.
    Every correction is kept on the item (fx: when, who, from → to, reason) and shown in the list, the history and the reports. */
 const stkGone=()=>items.filter(i=>i.kind==="stk"&&i.del&&(i.mode||"business")==="business").sort((a,b)=>String(b.delAt||"").localeCompare(String(a.delAt||"")));
@@ -7167,14 +7164,7 @@ function stkReset(){if(!$("txStk"))return;$("txStk").value="";$("txStkQ").value=
 {const _se=startEdit;startEdit=function(t){_se(t);try{stkRowUI(true);$("txStk").value=t.stk&&items.some(i=>i.id===t.stk)?t.stk:"";$("txStkQ").value=t.stk?stkN(t.sq):"";$("txStkP").value=t.stk?(t.sp?String(t.sp):(t.sq?String(Math.round(t.amount/t.sq*100)/100):"")):"";stkAuto=false;stkHint()}catch{}}}
 {const _st=stopEdit;stopEdit=function(){_st();try{stkReset()}catch{}}}
 /* ---------- reports: Excel / Word / PDF / PowerPoint (Shirkad) ---------- */
-/* only the inventory of the type chosen at registration, in the app AND in exports. An item counts when it is on that
-   type's ready list, or on no ready list at all (the company's own written items). Items ticked earlier from ANOTHER
-   type's list are kept in the data but hidden everywhere and never exported. */
-function stkExp(){return stkAll()}
-function stkMine(l){let rt="";try{rt=stkRegType();STK_PRE}catch{return l}if(!rt)return l;const mine=new Set(),other=new Set();
-  for(const t of STK_PRE)for(const [,g] of t.g)for(const it of g)for(const n of [it.so,it.en])(t.id===rt?mine:other).add(ckey(n));
-  return l.filter(x=>{const k=ckey(x.name);return mine.has(k)||!other.has(k)})}
-function stkRep(txs){if(MODE!=="business")return null;const l=stkExp();if(!l.length)return null;const all=stkTx(),per=(txs||[]).filter(t=>t.stk&&t.kind==="tx");
+function stkRep(txs){if(MODE!=="business")return null;const l=stkAll();if(!l.length)return null;const all=stkTx(),per=(txs||[]).filter(t=>t.stk&&t.kind==="tx");
   const rows=l.map(s=>{const q=stkQty(s,all),sold=per.filter(t=>t.stk===s.id&&t.type==="in").reduce((a,t)=>a+Number(t.sq||0),0),bought=per.filter(t=>t.stk===s.id&&t.type==="out").reduce((a,t)=>a+Number(t.sq||0),0);
     return {s,q,sold,bought,val:Math.max(0,q)*Number(s.buy||0),low:stkLow(s,q)}});
   return {rows,val:rows.reduce((a,r)=>a+r.val,0),sold:rows.reduce((a,r)=>a+r.sold,0),bought:rows.reduce((a,r)=>a+r.bought,0),low:rows.filter(r=>r.low).length}}
@@ -7182,7 +7172,7 @@ const SKH=()=>[L("Alaabta","Item"),L("Qaybta","Section"),L("Tirada hadda","Qty n
 const skState=r=>r.q<=0?L("Wuu dhammaaday","Out of stock"):r.low?L("Wuu yaraaday","Low stock"):"✓";
 const SKTITLE=()=>"📦 "+L("Bakhaarka (alaabta iyo tirada)","Inventory (items and quantity)");
 /* v187 (AM 12:44): every purchase and sale linked to an item, with price each, total, cost and profit */
-function stkMoves(txs){const by=new Map(stkExp().map(s=>[s.id,s]));
+function stkMoves(txs){const by=new Map(stkAll().map(s=>[s.id,s]));
   const rows=(txs||[]).filter(t=>t.kind==="tx"&&t.stk&&by.has(t.stk)&&(t.type==="in"||t.type==="out")).sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(t=>{const s=by.get(t.stk),q=Number(t.sq||0),a=Number(t.amount||0),each=Number(t.sp)||(q?Math.round(a/q*100)/100:0);
     const cost=t.type==="in"?Math.round(q*(Number(t.sc)||Number(s.buy)||0)*100)/100:0;return {t,s,q,a,each,cost,pr:t.type==="in"?Math.round((a-cost)*100)/100:0}});
   const sum=(f,ty)=>Math.round(rows.filter(r=>r.t.type===ty).reduce((x,r)=>x+r[f],0)*100)/100;
@@ -7204,7 +7194,7 @@ const SKFH=()=>[L("Goorta","When"),L("Alaabta","Item"),L("Isbeddelka","Change"),
 const SKFT=()=>"🛠 "+L("Sixitaannada bakhaarka","Inventory corrections");
 function stkFixes(txs,rng){let [f,t]=rng||["",""];
   if(!rng){const ds=(txs||[]).map(x=>x.date).filter(Boolean).sort();if(!ds.length)return [];f=ds[0];t=ds[ds.length-1]}
-  const ok=new Set(stkExp().map(s=>s.id)),out=[];for(const s of items)if(s.kind==="stk"&&(s.mode||"business")==="business"&&(ok.has(s.id)||s.del))for(const x of (Array.isArray(s.fx)?s.fx:[])){const d=String(x.at||"").slice(0,10);if(f&&(d<f||d>t))continue;out.push({s,x})}
+  const out=[];for(const s of items)if(s.kind==="stk"&&(s.mode||"business")==="business")for(const x of (Array.isArray(s.fx)?s.fx:[])){const d=String(x.at||"").slice(0,10);if(f&&(d<f||d>t))continue;out.push({s,x})}
   return out.sort((a,b)=>String(a.x.at).localeCompare(String(b.x.at)))}
 function stkFixSheet(txs,rng){const F=stkFixes(txs,rng);if(!F.length)return [];
   return [{title:SKFT(),head:SKFH(),rows:F.map(({s,x})=>[skWhen(x.at),s.name+(s.unit?" ("+s.unit+")":""),skFxTxt(x,s).replace(/^\S+ /,""),skBy(x.by),x.r||""])}]}
@@ -7423,12 +7413,7 @@ const STK_PRE=[
 {const box=$("fvStkTypes");if(box)box.innerHTML=STK_PRE.map(t=>`<span>${t.ic} ${esc(L(...t.n))} <small>${t.g.reduce((a,g)=>a+g[1].length,0)}</small></span>`).join("")}
 /* v195: merged ready lists. Old ids keep working: cfm → far, shi → sol, khu → hil */
 const STK_ALIAS={cfm:"far",shi:"sol",khu:"hil"};
-/* AM 2026-12-03: a company works ONLY with the inventory type it chose when it was registered (settings.stkType,
-   from the sign-up choice user_metadata.stk_type). Once chosen it is locked; other types' lists are never offered.
-   No device-wide fallback: several companies can be opened on the same phone and must never borrow each other's type. */
-const stkRegType=()=>{const v=settings().stkType||String(me?.user_metadata?.stk_type||"").slice(0,10);return STK_ALIAS[v]||v};
-const stkType=stkRegType;
-const stkLocked=()=>!!stkRegType();
+const stkType=()=>{const v=settings().stkType||(()=>{try{return localStorage.getItem("hantigo.stkType")||""}catch{return ""}})();return STK_ALIAS[v]||v};
 let skPreOpen=null;
 const skOwnRow=()=>`<div class="skownr"><input data-ow="n" type="text" maxlength="50" aria-label="${esc(L("Magaca alaabta","Item name"))}" placeholder="${esc(L("Magaca alaabta","Item name"))}"><input data-ow="q" type="number" inputmode="decimal" step="any" aria-label="${esc(L("Tirada","Quantity"))}" placeholder="${esc(L("Tirada","Qty"))}"><input data-ow="b" type="number" inputmode="decimal" min="0" step="0.01" aria-label="${esc(L("Qiimaha iibsiga","Buying price"))}" placeholder="${esc(L("Iibsi $","Buy $"))}"><input data-ow="s" type="number" inputmode="decimal" min="0" step="0.01" aria-label="${esc(L("Qiimaha iibka","Selling price"))}" placeholder="${esc(L("Iib $","Sell $"))}"></div>`;
 function skOwnHtml(){const s=settings();
@@ -7453,12 +7438,9 @@ function skSubHead(t){const g=skSub==="all"?null:t.g[Number(skSub)];
 document.addEventListener("click",e=>{const b=e.target.closest("[data-sksub]");if(!b)return;skSub=b.dataset.sksub;const root=b.closest(".skpre"),inAk=!!b.closest("#coStkBox");
   skKey="";const P=$("skPanel");if(P)P.dataset.k="";const cb=$("coStkBox");if(cb)cb.dataset.k="";renderStk();coStkBox();
   setTimeout(()=>{const r=inAk?$("coStkBox")?.querySelector(".skpre"):$("skPre");r?.scrollIntoView({behavior:"smooth",block:"start"})},40)});
-function skPreHtml(ctx){const hm=new Map(stkAll().map(s=>[ckey(s.name),s])),have=new Set(hm.keys()),po=stkLocked()?stkType():(skPreOpen??stkType()),own=po==="own",t=own?null:STK_PRE.find(x=>x.id===po)||null;
-  const lk=stkLocked();
-  return `<div class="skpre owner-only"${ctx?"":' id="skPre"'}><h3>📋 ${lk?L("Liiska shirkaddaada","Your company's list"):L("Liis diyaar ah: dooro nooca shirkaddaada","Ready list: choose your type of business")}</h3>
-    ${lk?`<p class="sklock">${own?"✍️ "+esc(settings().stkTypeName||L("Nooc kale (adiga qor)","Other type (your own)")):t?`${t.ic} <b>${esc(L(...t.n))}</b>`:""}<small>🔒 ${esc(L("Waa nooca bakhaarka ee la doortay markii shirkadda la diiwaangelinayay. Shirkaddani waxay heleysaa oo soo saari kartaa kaliya alaabta noocan.","This is the inventory type chosen when the company was registered. This company only gets and exports items of this type."))}</small></p>`
-    :`<select id="skPreType"><option value="">— ${esc(L("Dooro","Choose"))} —</option>${STK_PRE.map(x=>`<option value="${x.id}"${t&&t.id===x.id?" selected":""}>${x.ic} ${esc(L(...x.n))}</option>`).join("")}<option value="own"${own?" selected":""}>✍️ ${esc(L("Nooc kale: qor adiga","Other type: write your own"))}</option></select>
-    <p class="note" style="margin:0">⚠️ ${esc(L("Hal mar ayaad dooranaysaa: kadib shirkaddani waxay ku egtahay noocan oo keliya.","You choose once: after that this company stays with this type only."))}</p>`}
+function skPreHtml(ctx){const hm=new Map(stkAll().map(s=>[ckey(s.name),s])),have=new Set(hm.keys()),own=(skPreOpen??stkType())==="own",t=own?null:STK_PRE.find(x=>x.id===(skPreOpen||stkType()))||null;
+  return `<div class="skpre owner-only"${ctx?"":' id="skPre"'}><h3>📋 ${L("Liis diyaar ah: dooro nooca shirkaddaada","Ready list: choose your type of business")}</h3>
+    <select id="skPreType"><option value="">— ${esc(L("Dooro","Choose"))} —</option>${STK_PRE.map(x=>`<option value="${x.id}"${t&&t.id===x.id?" selected":""}>${x.ic} ${esc(L(...x.n))}</option>`).join("")}<option value="own"${own?" selected":""}>✍️ ${esc(L("Nooc kale: qor adiga","Other type: write your own"))}</option></select>
     ${own?skOwnHtml():""}
     ${t&&skSub===""?skSubsHtml(t,hm):""}
     ${t&&skSub!==""?`${skSubHead(t)}<p class="note" style="margin:0">${L("Calaamadee waxa aad haysato, kadib riix “Ku dar”. Tirada iyo qiimaha hadhow ayaad ku qori kartaa (✏️ Beddel).","Tick what you have, then tap “Add”. You can type the quantity and prices later (✏️ Edit).")}</p>
@@ -7467,7 +7449,6 @@ function skPreHtml(ctx){const hm=new Map(stkAll().map(s=>[ckey(s.name),s])),have
     ${!own?`<details class="skownd"><summary>✍️ ${L("Ku dar alaab aan liiska ku jirin (adiga qor)","Add items not in the list (write them)")}</summary>${skOwnHtml()}</details>`:""}${stkHelpHtml()}</div>`}
 {const _fb=skFormBox;skFormBox=function(ed,cur){return _fb(ed,cur)+(ed&&!cur?skPreHtml():"")}}
 document.addEventListener("change",async e=>{if(e.target.id!=="skPreType")return;skPreOpen=e.target.value||"";skSub="";
-  if(stkLocked()){skPreOpen=null;return}   // locked to the registered type
   if(skPreOpen&&!TEAM&&settings().stkType!==skPreOpen){await put({...settings(),stkType:skPreOpen})}
   skKey="";$("skPanel").dataset.k="";const cb=$("coStkBox");if(cb)cb.dataset.k="";renderStk();coStkBox();if(!e.target.closest("#coStkBox"))$("skPre")?.scrollIntoView({block:"nearest"})});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-skgo]");if(!b)return;const id=b.dataset.skgo;if(stkEdit())skEdit=id;skKey="";hubOpen("stk");
@@ -7492,7 +7473,7 @@ document.addEventListener("click",async e=>{if(e.target.id!=="skPreAdd"||TEAM)re
 document.addEventListener("click",e=>{if(e.target.id!=="skOwnMore")return;const b=e.target.closest(".skpre").querySelector("#skOwnRows");b.insertAdjacentHTML("beforeend",skOwnRow());b.lastElementChild.querySelector("input").focus()});
 document.addEventListener("click",async e=>{if(e.target.id!=="skOwnAdd"||TEAM)return;const root=e.target.closest(".skpre");
   const tn=root.querySelector("#skOwnType").value.trim().slice(0,40),grp=root.querySelector("#skOwnGrp").value.trim().slice(0,30),rows=[...root.querySelectorAll("#skOwnRows .skownr")].map(r=>{const g=k=>r.querySelector(`[data-ow="${k}"]`).value.trim();return {name:g("n").replace(/\s+/g," ").slice(0,50),q:Number(g("q"))||0,buy:Math.max(0,Number(g("b"))||0),sell:Math.max(0,Number(g("s"))||0)}}).filter(r=>r.name);
-  if(tn&&settings().stkTypeName!==tn&&(!stkLocked()||stkRegType()==="own"))await put({...settings(),stkTypeName:tn,stkType:"own"});
+  if(tn&&settings().stkTypeName!==tn)await put({...settings(),stkTypeName:tn,stkType:"own"});
   const have=new Set(stkAll().map(s=>ckey(s.name))),base=Date.now();let n=0;
   for(const r of rows){if(have.has(ckey(r.name)))continue;have.add(ckey(r.name));await put({id:uid(),kind:"stk",mode:"business",name:r.name,unit:"",grp,q:r.q,buy:r.buy,sell:r.sell,created:new Date(base+n).toISOString()});n++}
   try{document.activeElement?.blur?.()}catch{}{const cb=$("coStkBox");if(cb){cb.dataset.k="";coStkBox()}}skKey="";$("skPanel").dataset.k="";skFlash(n?"✓ "+L(`${n} alaab ayaa lagu daray. Riix ✏️ Beddel si aad u qorto tirada iyo qiimaha.`,`${n} items added. Tap ✏️ Edit to type the quantity and prices.`):"✓ "+L("Waa la kaydiyay.","Saved."))});
@@ -7512,9 +7493,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-stka
   await put({...s,stkAsk:1,...(on?{mods:[...(Array.isArray(s.mods)?s.mods:[]).filter(x=>x!=="stk"),"stk"]}:{})});if(on){stkSync();hubOpen("stk");setTimeout(()=>$("skPre")?.scrollIntoView({behavior:"smooth",block:"start"}),200)}});
 {const _rh=renderHub;renderHub=function(){const r=_rh();try{stkAskUI()}catch(e){console.warn(e)}return r}}
 /* first run: the type chosen at sign-up is saved on the account */
-{const _r=render;render=function(){_r();try{if(!TEAM&&MODE==="business"&&!settings().stkType){const mt=String(me?.user_metadata?.stk_type||"").slice(0,10);
-  let t=mt;if(!t){const fresh=me?.created_at&&Date.now()-new Date(me.created_at)<36e5;if(fresh){try{t=localStorage.getItem("hantigo.stkType")||""}catch{}}}
-  if(t&&items.some(i=>i.kind==="settings")){try{localStorage.removeItem("hantigo.stkType")}catch{}put({...settings(),stkType:t})}}}catch{}}}
+{const _r=render;render=function(){_r();try{if(!TEAM&&MODE==="business"&&!settings().stkType){const t=(()=>{try{return localStorage.getItem("hantigo.stkType")}catch{return null}})();if(t&&items.some(i=>i.kind==="settings")){try{localStorage.removeItem("hantigo.stkType")}catch{}put({...settings(),stkType:t})}}}catch{}}}
 </script>
 <script>if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>{r.update();document.addEventListener("visibilitychange",()=>{if(!document.hidden)r.update()})}).catch(()=>{}));</script>
 <style>
