@@ -988,6 +988,30 @@ html[data-skin="1"],html[data-skin="2"]{--violet:#7a4fd1}
 @media (max-width:420px){.sdd>summary{flex-wrap:wrap}.sdv{margin-inline-start:auto}}
 /* 👥 several accounts on one email */
 .acv-list{display:grid;gap:10px}
+/* company switcher in the app header (several accounts on one email) */
+.cosw{position:relative;flex:1 1 220px;min-width:0}
+#coSwBtn{width:100%;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-align:left;min-height:46px}
+#coSwBtn .cswl{display:grid;min-width:0;flex:1;line-height:1.15}
+#coSwBtn .cswl b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#coSwBtn .cswl small{font-size:.7rem;color:var(--muted);font-weight:600}
+#coSwBtn .cswc{flex:none;font-size:.78rem;font-weight:700;color:var(--accent);white-space:nowrap}
+.cswi{width:30px;height:30px;border-radius:8px;flex:none;display:grid;place-items:center;background:var(--accent-soft);font-size:1rem;overflow:hidden}
+.cswi img{width:100%;height:100%;object-fit:contain;background:#fff}
+.cosw-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:45;display:grid;gap:4px;padding:8px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:0 14px 34px rgba(10,20,40,.22);max-height:70vh;overflow:auto;min-width:min(300px,calc(100vw - 32px))}
+.cosw-menu .cswh{font-size:.75rem;font-weight:700;color:var(--muted);padding:2px 6px}
+.cosw-menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px;border-radius:12px;border:1px solid transparent;background:none;min-height:48px}
+.cosw-menu button:hover{background:var(--accent-soft)}
+.cosw-menu button.on{border-color:var(--accent);background:var(--accent-soft)}
+.cosw-menu button .cswl{display:grid;min-width:0;flex:1;line-height:1.2}
+.cosw-menu button .cswl b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cosw-menu button .cswl small{font-size:.75rem;color:var(--muted)}
+.cosw-menu .cswx{border-top:1px solid var(--line);margin-top:4px;padding-top:6px;display:grid;gap:4px}
+.cosw-menu .cswx button{min-height:42px;font-weight:600;color:var(--accent)}
+.cosw-menu .cswm{font-size:.85rem;padding:4px 6px;color:var(--muted)}
+.cosw-menu .cswm.err{color:var(--out)}
+.acv-item{grid-template-columns:auto 1fr;column-gap:12px;align-items:center}
+.acv-item>.cswi{grid-row:span 3;width:44px;height:44px;font-size:1.3rem;border-radius:12px}
+.acv-item>:not(.cswi){grid-column:2}
 .acv-item.on{border-color:var(--accent);background:var(--accent-soft)}
 .acv-item small{color:var(--muted);font-size:.85rem}
 .acv-tags{display:flex;flex-wrap:wrap;gap:6px}
@@ -1260,7 +1284,7 @@ html:not([data-mode="business"]) #appView[data-tab="home"] #perHub{grid-column:1
       <p class="sub" id="subline" hidden>Qor lacagta kuu soo gasha iyo tan kaa baxda, una kaydso yoolalkaaga.</p>
 
     </div>
-    <div class="hright"><div class="modetabs" id="modeTabs" role="tablist" aria-label="Nooca akoonka"></div><label class="modesw sr"><span class="sr">Nooca akoonka</span><select id="modeSel" aria-label="Nooca akoonka"><option value="person">👤 Shakhsi</option><option value="business">🏢 Shirkad</option></select></label>
+    <div class="hright"><div class="cosw" id="coSw" hidden><button type="button" id="coSwBtn" aria-haspopup="true" aria-expanded="false"></button><div class="cosw-menu" id="coSwMenu" role="menu" hidden></div></div><div class="modetabs" id="modeTabs" role="tablist" aria-label="Nooca akoonka"></div><label class="modesw sr"><span class="sr">Nooca akoonka</span><select id="modeSel" aria-label="Nooca akoonka"><option value="person">👤 Shakhsi</option><option value="business">🏢 Shirkad</option></select></label>
     <div class="month" aria-label="Bisha">
       <button class="icon" id="prev" aria-label="Bishii hore">‹</button>
       <b id="monthLabel">—</b>
@@ -2537,6 +2561,7 @@ function renderModeTabs(){const box=$("modeTabs"),sel=$("modeSel");if(!box||!sel
     const sub=m==="person"?L("Lacagtaada","My money"):m==="business"?L("Ganacsiga","My business"):roleOf(v.slice(5))==="manager"?L("Maamule","Manager"):L("Shaqaale","Staff");
     return `<button type="button" role="tab" data-m="${m}" data-v="${esc(v)}" aria-selected="${v===cur}"><span>${esc(o.textContent)}</span><small>${sub}</small></button>`}).join("");
   box.hidden=sel.options.length<2&&!TEAM;
+  try{renderCoSw()}catch{}
   box.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.dataset.v===sel.value)return;const before=sel.value;sel.value=b.dataset.v;
     sel.dispatchEvent(new Event("change"));setTimeout(()=>{if(sel.value===before)renderModeTabs()},0);renderModeTabs()})}
 function renderGlance(mi,mo){const g=$("glState");if(!g)return;const biz=MODE==="business",co=settings().coName;
@@ -2722,27 +2747,30 @@ function accTexts(){
   $("accSwTxt").textContent=accLinked()?accType(myTypeSafe())+" · "+L("akoonka hadda furan","open now"):L("Hal email, akoono badan","One email, several accounts")}
 function accRender(){const box=$("acvList");box.textContent="";
   if(!ACCS){box.innerHTML=`<p class="note" style="margin:0">${L("Waa la soo raraya…","Loading…")}</p>`;return}
-  ACCS.forEach(a=>{const b=document.createElement("button");b.type="button";b.className="modecard acv-item"+(a.current?" on":"");
+  accHead();const last=accLast();
+  accSorted(ACCS).forEach(a=>{const b=document.createElement("button");b.type="button";b.className="modecard acv-item"+(a.current?" on":"");
     const st=a.open?`<span class="pill ok">${a.paid?L("La bixiyay","Paid"):L("Tijaabo","Trial")} · ${L(a.days+" maalmood",a.days+" days")}</span>`
       :`<span class="pill warn">${L("Xiran · bixi","Closed · pay")}</span>`;
-    b.innerHTML=`<b>${esc(accType(a.type))} · ${esc(accName(a))}</b><small>${esc(accPrice(a.type))}${a.label&&a.label!==accName(a)?" · "+esc(a.label):""}</small><span class="acv-tags">${st}${a.current?`<span class="pill ok">✓ ${L("Hadda furan","Open now")}</span>`:""}${a.main?`<span class="pill">${L("Akoonka koowaad","First account")}</span>`:""}</span>`;
+    b.innerHTML=`${accIcon(a)}<b>${esc(accName(a))}</b><small>${esc(accType(a.type))} · ${esc(accPrice(a.type))}${a.label&&a.label!==accName(a)?" · "+esc(a.label):""}</small><span class="acv-tags">${st}${a.current?`<span class="pill ok">✓ ${L("Hadda furan","Open now")}</span>`:""}${!a.current&&a.id===last?`<span class="pill">🕘 ${L("Ugu dambeysay","Last used")}</span>`:""}${a.main?`<span class="pill">${L("Akoonka koowaad","First account")}</span>`:""}</span>`;
     b.addEventListener("click",()=>a.current?accClose():accSwitch(a.id));box.appendChild(b)});
   $("acvAdd").hidden=!$("acvForm").hidden}
-async function accLoad(){ACCS=null;accRender();const r=await accCall({action:"list"});
-  if(r.ok&&Array.isArray(r.accounts)){ACCS=r.accounts;accRender();if(r.accounts.length>=(r.max||5)){$("acvAdd").hidden=true}}
+async function accLoad(){ACCS=accCached();accRender();const r=await accCall({action:"list"});
+  if(r.ok&&Array.isArray(r.accounts)){ACCS=r.accounts;accSave();accRender();renderCoSw();if(r.accounts.length>=(r.max||5)){$("acvAdd").hidden=true}}
   else{ACCS=[];accRender();$("acvErr").textContent=accErr(r.error)}}
 function accOpen(prefill){acvBackTo=["payView","appView"].find(v=>!$(v).hidden)||"appView";accTexts();$("acvErr").textContent="";
   const f=$("acvForm");f.hidden=!prefill;if(prefill){f.querySelector(`input[name=acvType][value=${prefill.type==="business"?"business":"person"}]`).checked=true;$("acvCo").value=prefill.company||"";$("acvLab").value=""}
   accCoSync();showView("accView");window.scrollTo(0,0);accLoad()}
 function accClose(){ACC_NEW=null;showView(acvBackTo)}
 function accCoSync(){$("acvCoRow").hidden=!$("acvForm").querySelector("input[value=business]").checked}
-async function accSwitch(id){$("acvErr").textContent="";if(!online()){$("acvErr").textContent=accErr("offline");return}
-  $("acvList").querySelectorAll("button").forEach(b=>b.disabled=true);$("acvErr").textContent=L("Akoonka waa la furayaa…","Opening the account…");
+async function accSwitch(id,ui){
+  ui=ui||{msg:t=>{$("acvErr").textContent=t},lock:on=>$("acvList").querySelectorAll("button").forEach(b=>b.disabled=on)};
+  ui.msg("");if(!online()){ui.msg(accErr("offline"));return}
+  ui.lock(true);ui.msg(L("Akoonka waa la furayaa…","Opening the account…"));
   try{clearTimeout(syncTimer);if(me&&(dirty.size||gone.size))await syncNow()}catch{}
   const r=await accCall({action:"switch",to:id});
-  if(!r.ok||!r.token_hash){$("acvErr").textContent=accErr(r.error);$("acvList").querySelectorAll("button").forEach(b=>b.disabled=false);return}
+  if(!r.ok||!r.token_hash){ui.msg(accErr(r.error));ui.lock(false);return}
   SWITCHING=true;const {error}=await sb.auth.verifyOtp({token_hash:r.token_hash,type:"magiclink"});
-  if(error){SWITCHING=false;$("acvErr").textContent=accErr("net");$("acvList").querySelectorAll("button").forEach(b=>b.disabled=false);return}
+  if(error){SWITCHING=false;ui.msg(accErr("net"));ui.lock(false);return}
   try{sessionStorage.setItem("hantigo.tab","home")}catch{}location.reload()}
 async function accCreate(e){e.preventDefault();$("acvErr").textContent="";
   const type=$("acvForm").querySelector("input[name=acvType]:checked").value,company=$("acvCo").value.trim().slice(0,60),label=$("acvLab").value.trim().slice(0,40);
@@ -2753,7 +2781,7 @@ async function accCreate(e){e.preventDefault();$("acvErr").textContent="";
   if(!r.ok||!r.id){$("acvErr").textContent=accErr(r.error,r.max);return}
   ACC_NEW=null;accSwitch(r.id)}
 /* after entering: a fresh sign-in on an email with several accounts shows the list; a sign-up on a used email offers the new account */
-function accAfterEnter(){accTexts();
+function accAfterEnter(){accTexts();accMine(ACC_PICK||!!ACC_NEW);renderCoSw();accRefresh();
   if(ACC_NEW){const w=ACC_NEW;ACC_PICK=false;setTimeout(()=>accOpen(w),50);return}
   if(ACC_PICK){ACC_PICK=false;if(accLinked())setTimeout(()=>accOpen(null),50)}}
 document.querySelectorAll(".acvOpen").forEach(b=>b.addEventListener("click",()=>accOpen(null)));
@@ -2762,6 +2790,56 @@ $("acvCancel").addEventListener("click",()=>{$("acvForm").hidden=true;$("acvAdd"
 $("acvForm").querySelectorAll("input[name=acvType]").forEach(r=>r.addEventListener("change",accCoSync));
 $("acvForm").addEventListener("submit",accCreate);
 $("acvBack").addEventListener("click",accClose);
+/* Several companies on one email: the owner picks the company at sign-in and can jump to another one
+   from the header at any time. Each device remembers each account's company name + logo (from its own
+   settings, so a renamed company shows its new name) and which one was used last (shown first). */
+const accKey=k=>"hantigo.acc."+k+"."+realMail().toLowerCase();
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch{return null}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+const accLast=()=>lsGet(accKey("last"))||"";
+function accCached(){const c=lsGet(accKey("list"));if(!Array.isArray(c)||!me)return null;return c.map(a=>({...a,current:a.id===me.id}))}
+function accSave(){if(Array.isArray(ACCS))lsSet(accKey("list"),ACCS.map(a=>({...a,current:false})))}
+const accSeen=id=>lsGet("hantigo.accinfo."+id)||{};
+/* remember the account that is open now (name + logo of its company, last used) */
+function accMine(keepLast){if(!me||TEAM||!accLinked())return;const st=items.find?.(i=>i.kind==="settings")||{};
+  const info={name:myTypeSafe()==="business"?(st.coName||me.user_metadata?.company||""):(me.user_metadata?.hg_label||""),logo:myTypeSafe()==="business"?(st.coLogo||""):""};
+  try{if(info.logo.length>150000)info.logo=""}catch{}
+  lsSet("hantigo.accinfo."+me.id,info);if(!keepLast||!accLast())lsSet(accKey("last"),me.id)}
+/* the company name to show: what this device last saw in its settings, else what the server knows */
+const _accName0=accName;
+accName=function(a){const n=accSeen(a.id).name;return n||_accName0(a)};
+function accIcon(a){const lg=accSeen(a.id).logo;return `<span class="cswi" aria-hidden="true">${lg?`<img src="${esc(lg)}" alt="">`:(a.type==="business"?"🏢":"👤")}</span>`}
+/* companies first, last used first, then the rest in the order they were made */
+function accSorted(list){const last=accLast();return [...list].sort((x,y)=>(y.current-x.current)||((y.id===last)-(x.id===last))||((y.type==="business")-(x.type==="business")))}
+function accHead(){const n=(ACCS||[]).filter(a=>a.type==="business").length;
+  $("acvH").textContent=n>=2?L("🏢 Dooro shirkadda aad ka shaqeyneyso","🏢 Choose the company to work in"):L("👥 Akoonnadaada","👥 Your accounts");
+  if(!ACC_NEW&&n>=2)$("acvLead").textContent=L("Riix shirkadda aad rabto. Mar kasta waxaad ku laaban kartaa mid kale: riix magaca shirkadda ee sare ku jira.","Tap the company you want. You can go back to another one any time: tap the company name at the top.")}
+async function accRefresh(){if(!accLinked()||TEAM||!online())return;const r=await accCall({action:"list"});
+  if(r.ok&&Array.isArray(r.accounts)){ACCS=r.accounts;accSave();renderCoSw()}}
+/* header button: current company + "Beddel"; the menu lists the other accounts, one tap opens one */
+function renderCoSw(){const w=$("coSw");if(!w)return;const on=!!me&&accLinked()&&!TEAM;w.hidden=!on;if(!on){coSwClose();return}
+  const list=ACCS||accCached()||[];const cur=list.find(a=>a.id===me.id)||{id:me.id,type:myTypeSafe()};
+  const many=list.length>1;
+  $("coSwBtn").innerHTML=`${accIcon(cur)}<span class="cswl"><small>${cur.type==="business"?L("Shirkadda hadda furan","Company open now"):L("Akoonka hadda furan","Account open now")}</small><b>${esc(accName(cur))}</b></span><span class="cswc">${many?L("Beddel ▾","Switch ▾"):L("Akoonnada ▾","Accounts ▾")}</span>`;
+  $("coSwBtn").setAttribute("aria-label",L("Beddel shirkadda","Switch company")+": "+accName(cur))}
+function coSwMenu(){const m=$("coSwMenu"),list=accSorted(ACCS||accCached()||[]);
+  const nb=list.filter(a=>a.type==="business").length;
+  let h=`<div class="cswh">${nb>=2?L("Shirkadahaaga","Your companies"):L("Akoonnadaada","Your accounts")} · ${esc(realMail())}</div>`;
+  if(!list.length)h+=`<div class="cswm">${L("Waa la soo raraya…","Loading…")}</div>`;
+  list.forEach(a=>{const sub=a.current?"✓ "+L("Hadda furan","Open now"):(a.open?accType(a.type):"🔒 "+L("Xiran · bixi","Closed · pay"))+(a.id===accLast()?" · 🕘 "+L("Ugu dambeysay","Last used"):"");
+    h+=`<button type="button" role="menuitem" data-acc-id="${esc(a.id)}" class="${a.current?"on":""}">${accIcon(a)}<span class="cswl"><b>${esc(accName(a))}</b><small>${sub}</small></span></button>`});
+  h+=`<div class="cswm" id="coSwMsg" role="status"></div><div class="cswx"><button type="button" data-csw="new">➕ ${L("Shirkad cusub","New company")}</button><button type="button" data-csw="all">👥 ${L("Dhammaan akoonnada","All accounts")}</button></div>`;
+  m.innerHTML=h;
+  const ui={msg:t=>{const e=$("coSwMsg");if(e){e.textContent=t;e.classList.toggle("err",!!t&&!/…$/.test(t))}},lock:on=>m.querySelectorAll("button").forEach(b=>b.disabled=on)};
+  m.querySelectorAll("[data-acc-id]").forEach(b=>b.onclick=()=>{const id=b.dataset.accId;if(id===me.id){coSwClose();return}accSwitch(id,ui)});
+  m.querySelector('[data-csw="new"]').onclick=()=>{coSwClose();accOpen({type:"business"})};
+  m.querySelector('[data-csw="all"]').onclick=()=>{coSwClose();accOpen(null)}}
+function coSwOpen(){const m=$("coSwMenu");coSwMenu();m.hidden=false;$("coSwBtn").setAttribute("aria-expanded","true");
+  accRefresh().then(()=>{if(!m.hidden&&!m.querySelector("button:disabled"))coSwMenu()})}
+function coSwClose(){const m=$("coSwMenu");if(!m||m.hidden)return;if(m.querySelector("button:disabled"))return;m.hidden=true;$("coSwBtn").setAttribute("aria-expanded","false")}
+$("coSwBtn").addEventListener("click",e=>{e.stopPropagation();$("coSwMenu").hidden?coSwOpen():coSwClose()});
+document.addEventListener("click",e=>{if(!e.target.closest?.("#coSw"))coSwClose()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")coSwClose()});
 /* WhatsApp support */
 const WA_NUM="46767157915";
 document.querySelectorAll("[data-wa]").forEach(a=>{a.href="https://wa.me/"+WA_NUM+"?text="+encodeURIComponent(L("Salaan, HantiGo caawimaad ayaan rabaa","Hi, I need help with HantiGo"))});
@@ -4546,7 +4624,8 @@ function coHead(){const n=brandName(),lg=MODE==="business"?coLogo():"";
 function renderCo(){const n=coName(),lg=coLogo();
   if(document.activeElement!==$("coName"))$("coName").value=n;
   $("coImg").hidden=!lg;if(lg)$("coImg").src=lg;$("coPh").hidden=!!lg;$("coDelLogo").hidden=!lg;
-  $("coAsk").hidden=!(MODE==="business"&&!TEAM&&(!n||!lg)&&!settings().coAskNo)}
+  $("coAsk").hidden=!(MODE==="business"&&!TEAM&&(!n||!lg)&&!settings().coAskNo);
+  try{if(me&&accLinked()){accMine();renderCoSw()}}catch{}}
 function shrinkImage(file,m=256,jpg=false){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
   img.onload=()=>{k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
     c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);let d=jpg?c.toDataURL("image/jpeg",.7):c.toDataURL("image/png");if(d.length>120000)d=c.toDataURL("image/jpeg",jpg?.6:.85);res(d)};
