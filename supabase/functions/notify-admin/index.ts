@@ -31,7 +31,7 @@ const when = (d: string | Date) => {
 };
 const digits = (s: unknown) => String(s ?? "").replace(/\D/g, "");
 
-// Welcome email for a new customer, in the language they used in the app. Only facts from the database.
+// Welcome email for a new customer, in the language they used in the app (Somali or English). Only facts from the database.
 const SUPPORT = "https://wa.me/46767157915";
 function welcomeMail(lang: string, plan: string, email: string, company: string, trial: string) {
   const biz = plan === "business";
@@ -50,20 +50,6 @@ function welcomeMail(lang: string, plan: string, email: string, company: string,
         (trial ? `Your free trial runs until ${trial}. ` : "") + `After that: ${biz ? "$12" : "$3"} per month.\n\n` +
         `Forgot your password? Tap "Forgot your password?" on the sign-in page.\nHelp: WhatsApp ${SUPPORT}\n\nHantiGo`,
     },
-    ar: {
-      s: "مرحبًا بك في HantiGo · حسابك الجديد جاهز",
-      t: `مرحبًا،\n\nأهلًا بك في HantiGo! تم فتح حسابك ${biz ? "🏢 للشركة" : "👤 الشخصي"}${company ? ` (${company})` : ""}.\n\n` +
-        `طريقة الدخول:\n1) افتح ${SITE}/?open=${biz ? "business" : "person"}\n2) اضغط "تسجيل الدخول"\n3) البريد: ${email}\n4) كلمة المرور التي اخترتها\n\n` +
-        (trial ? `التجربة المجانية حتى ${trial}. ` : "") + `بعد ذلك: ${biz ? "12$" : "3$"} شهريًا.\n\n` +
-        `نسيت كلمة المرور؟ اضغط "نسيت كلمة المرور؟" في صفحة الدخول.\nالمساعدة: واتساب ${SUPPORT}\n\nHantiGo`,
-    },
-    sw: {
-      s: "Karibu HantiGo · Akaunti yako mpya iko tayari",
-      t: `Habari,\n\nKaribu HantiGo! Akaunti yako ${biz ? "🏢 ya Biashara" : "👤 Binafsi"}${company ? ` (${company})` : ""} imefunguliwa.\n\n` +
-        `Jinsi ya kuingia:\n1) Fungua ${SITE}/?open=${biz ? "business" : "person"}\n2) Bonyeza "Ingia"\n3) Barua pepe: ${email}\n4) Nenosiri ulilochagua\n\n` +
-        (trial ? `Majaribio ya bure hadi ${trial}. ` : "") + `Baada ya hapo: ${biz ? "$12" : "$3"} kwa mwezi.\n\n` +
-        `Umesahau nenosiri? Bonyeza "Umesahau nenosiri?" kwenye ukurasa wa kuingia.\nMsaada: WhatsApp ${SUPPORT}\n\nHantiGo`,
-    },
   };
   const m = T[lang] ?? T.so;
   return { subject: m.s, text: m.t };
@@ -80,7 +66,7 @@ Deno.serve(async (req) => {
     const toAdmins = ev === "pay" || env("NOTIFY_SIGNUPS") !== "0";
     const welcome = ev === "signup" && env("NOTIFY_WELCOME") !== "0";
     if (!toAdmins && !welcome) return json({ ok: true, skipped: "off" });
-    const lang = ["en", "ar", "sw"].includes(String(b.lang)) ? String(b.lang) : "so";
+    const lang = String(b.lang) === "so" || !b.lang ? "so" : "en"; // only Somali or English (AM 2026-12-03)
 
     const url = env("SUPABASE_URL");
     const userSb = createClient(url, env("SUPABASE_ANON_KEY"), {
