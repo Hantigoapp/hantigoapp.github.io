@@ -988,31 +988,6 @@ html[data-skin="1"],html[data-skin="2"]{--violet:#7a4fd1}
 @media (max-width:420px){.sdd>summary{flex-wrap:wrap}.sdv{margin-inline-start:auto}}
 /* 👥 several accounts on one email */
 .acv-list{display:grid;gap:10px}
-.sklock{margin:0;display:grid;gap:4px;padding:10px 12px;border-radius:12px;background:var(--accent-soft);border:1px solid var(--line)}.sklock small{color:var(--muted);font-size:.82rem}
-/* company switcher in the app header (several accounts on one email) */
-.cosw{position:relative;flex:1 1 220px;min-width:0}
-#coSwBtn{width:100%;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-align:left;min-height:46px}
-#coSwBtn .cswl{display:grid;min-width:0;flex:1;line-height:1.15}
-#coSwBtn .cswl b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#coSwBtn .cswl small{font-size:.7rem;color:var(--muted);font-weight:600}
-#coSwBtn .cswc{flex:none;font-size:.78rem;font-weight:700;color:var(--accent);white-space:nowrap}
-.cswi{width:30px;height:30px;border-radius:8px;flex:none;display:grid;place-items:center;background:var(--accent-soft);font-size:1rem;overflow:hidden}
-.cswi img{width:100%;height:100%;object-fit:contain;background:#fff}
-.cosw-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:45;display:grid;gap:4px;padding:8px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:0 14px 34px rgba(10,20,40,.22);max-height:70vh;overflow:auto;min-width:min(300px,calc(100vw - 32px))}
-.cosw-menu .cswh{font-size:.75rem;font-weight:700;color:var(--muted);padding:2px 6px}
-.cosw-menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px;border-radius:12px;border:1px solid transparent;background:none;min-height:48px}
-.cosw-menu button:hover{background:var(--accent-soft)}
-.cosw-menu button.on{border-color:var(--accent);background:var(--accent-soft)}
-.cosw-menu button .cswl{display:grid;min-width:0;flex:1;line-height:1.2}
-.cosw-menu button .cswl b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cosw-menu button .cswl small{font-size:.75rem;color:var(--muted)}
-.cosw-menu .cswx{border-top:1px solid var(--line);margin-top:4px;padding-top:6px;display:grid;gap:4px}
-.cosw-menu .cswx button{min-height:42px;font-weight:600;color:var(--accent)}
-.cosw-menu .cswm{font-size:.85rem;padding:4px 6px;color:var(--muted)}
-.cosw-menu .cswm.err{color:var(--out)}
-.acv-item{grid-template-columns:auto 1fr;column-gap:12px;align-items:center}
-.acv-item>.cswi{grid-row:span 3;width:44px;height:44px;font-size:1.3rem;border-radius:12px}
-.acv-item>:not(.cswi){grid-column:2}
 .acv-item.on{border-color:var(--accent);background:var(--accent-soft)}
 .acv-item small{color:var(--muted);font-size:.85rem}
 .acv-tags{display:flex;flex-wrap:wrap;gap:6px}
@@ -1285,7 +1260,7 @@ html:not([data-mode="business"]) #appView[data-tab="home"] #perHub{grid-column:1
       <p class="sub" id="subline" hidden>Qor lacagta kuu soo gasha iyo tan kaa baxda, una kaydso yoolalkaaga.</p>
 
     </div>
-    <div class="hright"><div class="cosw" id="coSw" hidden><button type="button" id="coSwBtn" aria-haspopup="true" aria-expanded="false"></button><div class="cosw-menu" id="coSwMenu" role="menu" hidden></div></div><div class="modetabs" id="modeTabs" role="tablist" aria-label="Nooca akoonka"></div><label class="modesw sr"><span class="sr">Nooca akoonka</span><select id="modeSel" aria-label="Nooca akoonka"><option value="person">👤 Shakhsi</option><option value="business">🏢 Shirkad</option></select></label>
+    <div class="hright"><div class="modetabs" id="modeTabs" role="tablist" aria-label="Nooca akoonka"></div><label class="modesw sr"><span class="sr">Nooca akoonka</span><select id="modeSel" aria-label="Nooca akoonka"><option value="person">👤 Shakhsi</option><option value="business">🏢 Shirkad</option></select></label>
     <div class="month" aria-label="Bisha">
       <button class="icon" id="prev" aria-label="Bishii hore">‹</button>
       <b id="monthLabel">—</b>
@@ -2562,7 +2537,6 @@ function renderModeTabs(){const box=$("modeTabs"),sel=$("modeSel");if(!box||!sel
     const sub=m==="person"?L("Lacagtaada","My money"):m==="business"?L("Ganacsiga","My business"):roleOf(v.slice(5))==="manager"?L("Maamule","Manager"):L("Shaqaale","Staff");
     return `<button type="button" role="tab" data-m="${m}" data-v="${esc(v)}" aria-selected="${v===cur}"><span>${esc(o.textContent)}</span><small>${sub}</small></button>`}).join("");
   box.hidden=sel.options.length<2&&!TEAM;
-  try{renderCoSw()}catch{}
   box.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.dataset.v===sel.value)return;const before=sel.value;sel.value=b.dataset.v;
     sel.dispatchEvent(new Event("change"));setTimeout(()=>{if(sel.value===before)renderModeTabs()},0);renderModeTabs()})}
 function renderGlance(mi,mo){const g=$("glState");if(!g)return;const biz=MODE==="business",co=settings().coName;
@@ -2748,30 +2722,27 @@ function accTexts(){
   $("accSwTxt").textContent=accLinked()?accType(myTypeSafe())+" · "+L("akoonka hadda furan","open now"):L("Hal email, akoono badan","One email, several accounts")}
 function accRender(){const box=$("acvList");box.textContent="";
   if(!ACCS){box.innerHTML=`<p class="note" style="margin:0">${L("Waa la soo raraya…","Loading…")}</p>`;return}
-  accHead();const last=accLast();
-  accSorted(ACCS).forEach(a=>{const b=document.createElement("button");b.type="button";b.className="modecard acv-item"+(a.current?" on":"");
+  ACCS.forEach(a=>{const b=document.createElement("button");b.type="button";b.className="modecard acv-item"+(a.current?" on":"");
     const st=a.open?`<span class="pill ok">${a.paid?L("La bixiyay","Paid"):L("Tijaabo","Trial")} · ${L(a.days+" maalmood",a.days+" days")}</span>`
       :`<span class="pill warn">${L("Xiran · bixi","Closed · pay")}</span>`;
-    b.innerHTML=`${accIcon(a)}<b>${esc(accName(a))}</b><small>${esc(accType(a.type))} · ${esc(accPrice(a.type))}${a.label&&a.label!==accName(a)?" · "+esc(a.label):""}</small><span class="acv-tags">${st}${a.current?`<span class="pill ok">✓ ${L("Hadda furan","Open now")}</span>`:""}${!a.current&&a.id===last?`<span class="pill">🕘 ${L("Ugu dambeysay","Last used")}</span>`:""}${a.main?`<span class="pill">${L("Akoonka koowaad","First account")}</span>`:""}</span>`;
+    b.innerHTML=`<b>${esc(accType(a.type))} · ${esc(accName(a))}</b><small>${esc(accPrice(a.type))}${a.label&&a.label!==accName(a)?" · "+esc(a.label):""}</small><span class="acv-tags">${st}${a.current?`<span class="pill ok">✓ ${L("Hadda furan","Open now")}</span>`:""}${a.main?`<span class="pill">${L("Akoonka koowaad","First account")}</span>`:""}</span>`;
     b.addEventListener("click",()=>a.current?accClose():accSwitch(a.id));box.appendChild(b)});
   $("acvAdd").hidden=!$("acvForm").hidden}
-async function accLoad(){ACCS=accCached();accRender();const r=await accCall({action:"list"});
-  if(r.ok&&Array.isArray(r.accounts)){ACCS=r.accounts;accSave();accRender();renderCoSw();if(r.accounts.length>=(r.max||5)){$("acvAdd").hidden=true}}
+async function accLoad(){ACCS=null;accRender();const r=await accCall({action:"list"});
+  if(r.ok&&Array.isArray(r.accounts)){ACCS=r.accounts;accRender();if(r.accounts.length>=(r.max||5)){$("acvAdd").hidden=true}}
   else{ACCS=[];accRender();$("acvErr").textContent=accErr(r.error)}}
 function accOpen(prefill){acvBackTo=["payView","appView"].find(v=>!$(v).hidden)||"appView";accTexts();$("acvErr").textContent="";
   const f=$("acvForm");f.hidden=!prefill;if(prefill){f.querySelector(`input[name=acvType][value=${prefill.type==="business"?"business":"person"}]`).checked=true;$("acvCo").value=prefill.company||"";$("acvLab").value=""}
   accCoSync();showView("accView");window.scrollTo(0,0);accLoad()}
 function accClose(){ACC_NEW=null;showView(acvBackTo)}
 function accCoSync(){$("acvCoRow").hidden=!$("acvForm").querySelector("input[value=business]").checked}
-async function accSwitch(id,ui){
-  ui=ui||{msg:t=>{$("acvErr").textContent=t},lock:on=>$("acvList").querySelectorAll("button").forEach(b=>b.disabled=on)};
-  ui.msg("");if(!online()){ui.msg(accErr("offline"));return}
-  ui.lock(true);ui.msg(L("Akoonka waa la furayaa…","Opening the account…"));
+async function accSwitch(id){$("acvErr").textContent="";if(!online()){$("acvErr").textContent=accErr("offline");return}
+  $("acvList").querySelectorAll("button").forEach(b=>b.disabled=true);$("acvErr").textContent=L("Akoonka waa la furayaa…","Opening the account…");
   try{clearTimeout(syncTimer);if(me&&(dirty.size||gone.size))await syncNow()}catch{}
   const r=await accCall({action:"switch",to:id});
-  if(!r.ok||!r.token_hash){ui.msg(accErr(r.error));ui.lock(false);return}
+  if(!r.ok||!r.token_hash){$("acvErr").textContent=accErr(r.error);$("acvList").querySelectorAll("button").forEach(b=>b.disabled=false);return}
   SWITCHING=true;const {error}=await sb.auth.verifyOtp({token_hash:r.token_hash,type:"magiclink"});
-  if(error){SWITCHING=false;ui.msg(accErr("net"));ui.lock(false);return}
+  if(error){SWITCHING=false;$("acvErr").textContent=accErr("net");$("acvList").querySelectorAll("button").forEach(b=>b.disabled=false);return}
   try{sessionStorage.setItem("hantigo.tab","home")}catch{}location.reload()}
 async function accCreate(e){e.preventDefault();$("acvErr").textContent="";
   const type=$("acvForm").querySelector("input[name=acvType]:checked").value,company=$("acvCo").value.trim().slice(0,60),label=$("acvLab").value.trim().slice(0,40);
@@ -2782,7 +2753,7 @@ async function accCreate(e){e.preventDefault();$("acvErr").textContent="";
   if(!r.ok||!r.id){$("acvErr").textContent=accErr(r.error,r.max);return}
   ACC_NEW=null;accSwitch(r.id)}
 /* after entering: a fresh sign-in on an email with several accounts shows the list; a sign-up on a used email offers the new account */
-function accAfterEnter(){accTexts();accMine(ACC_PICK||!!ACC_NEW);renderCoSw();accRefresh();
+function accAfterEnter(){accTexts();
   if(ACC_NEW){const w=ACC_NEW;ACC_PICK=false;setTimeout(()=>accOpen(w),50);return}
   if(ACC_PICK){ACC_PICK=false;if(accLinked())setTimeout(()=>accOpen(null),50)}}
 document.querySelectorAll(".acvOpen").forEach(b=>b.addEventListener("click",()=>accOpen(null)));
@@ -2791,56 +2762,6 @@ $("acvCancel").addEventListener("click",()=>{$("acvForm").hidden=true;$("acvAdd"
 $("acvForm").querySelectorAll("input[name=acvType]").forEach(r=>r.addEventListener("change",accCoSync));
 $("acvForm").addEventListener("submit",accCreate);
 $("acvBack").addEventListener("click",accClose);
-/* Several companies on one email: the owner picks the company at sign-in and can jump to another one
-   from the header at any time. Each device remembers each account's company name + logo (from its own
-   settings, so a renamed company shows its new name) and which one was used last (shown first). */
-const accKey=k=>"hantigo.acc."+k+"."+realMail().toLowerCase();
-function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch{return null}}
-function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
-const accLast=()=>lsGet(accKey("last"))||"";
-function accCached(){const c=lsGet(accKey("list"));if(!Array.isArray(c)||!me)return null;return c.map(a=>({...a,current:a.id===me.id}))}
-function accSave(){if(Array.isArray(ACCS))lsSet(accKey("list"),ACCS.map(a=>({...a,current:false})))}
-const accSeen=id=>lsGet("hantigo.accinfo."+id)||{};
-/* remember the account that is open now (name + logo of its company, last used) */
-function accMine(keepLast){if(!me||TEAM||!accLinked())return;const st=items.find?.(i=>i.kind==="settings")||{};
-  const info={name:myTypeSafe()==="business"?(st.coName||me.user_metadata?.company||""):(me.user_metadata?.hg_label||""),logo:myTypeSafe()==="business"?(st.coLogo||""):""};
-  try{if(info.logo.length>150000)info.logo=""}catch{}
-  lsSet("hantigo.accinfo."+me.id,info);if(!keepLast||!accLast())lsSet(accKey("last"),me.id)}
-/* the company name to show: what this device last saw in its settings, else what the server knows */
-const _accName0=accName;
-accName=function(a){const n=accSeen(a.id).name;return n||_accName0(a)};
-function accIcon(a){const lg=accSeen(a.id).logo;return `<span class="cswi" aria-hidden="true">${lg?`<img src="${esc(lg)}" alt="">`:(a.type==="business"?"🏢":"👤")}</span>`}
-/* companies first, last used first, then the rest in the order they were made */
-function accSorted(list){const last=accLast();return [...list].sort((x,y)=>(y.current-x.current)||((y.id===last)-(x.id===last))||((y.type==="business")-(x.type==="business")))}
-function accHead(){const n=(ACCS||[]).filter(a=>a.type==="business").length;
-  $("acvH").textContent=n>=2?L("🏢 Dooro shirkadda aad ka shaqeyneyso","🏢 Choose the company to work in"):L("👥 Akoonnadaada","👥 Your accounts");
-  if(!ACC_NEW&&n>=2)$("acvLead").textContent=L("Riix shirkadda aad rabto. Mar kasta waxaad ku laaban kartaa mid kale: riix magaca shirkadda ee sare ku jira.","Tap the company you want. You can go back to another one any time: tap the company name at the top.")}
-async function accRefresh(){if(!accLinked()||TEAM||!online())return;const r=await accCall({action:"list"});
-  if(r.ok&&Array.isArray(r.accounts)){ACCS=r.accounts;accSave();renderCoSw()}}
-/* header button: current company + "Beddel"; the menu lists the other accounts, one tap opens one */
-function renderCoSw(){const w=$("coSw");if(!w)return;const on=!!me&&accLinked()&&!TEAM;w.hidden=!on;if(!on){coSwClose();return}
-  const list=ACCS||accCached()||[];const cur=list.find(a=>a.id===me.id)||{id:me.id,type:myTypeSafe()};
-  const many=list.length>1;
-  $("coSwBtn").innerHTML=`${accIcon(cur)}<span class="cswl"><small>${cur.type==="business"?L("Shirkadda hadda furan","Company open now"):L("Akoonka hadda furan","Account open now")}</small><b>${esc(accName(cur))}</b></span><span class="cswc">${many?L("Beddel ▾","Switch ▾"):L("Akoonnada ▾","Accounts ▾")}</span>`;
-  $("coSwBtn").setAttribute("aria-label",L("Beddel shirkadda","Switch company")+": "+accName(cur))}
-function coSwMenu(){const m=$("coSwMenu"),list=accSorted(ACCS||accCached()||[]);
-  const nb=list.filter(a=>a.type==="business").length;
-  let h=`<div class="cswh">${nb>=2?L("Shirkadahaaga","Your companies"):L("Akoonnadaada","Your accounts")} · ${esc(realMail())}</div>`;
-  if(!list.length)h+=`<div class="cswm">${L("Waa la soo raraya…","Loading…")}</div>`;
-  list.forEach(a=>{const sub=a.current?"✓ "+L("Hadda furan","Open now"):(a.open?accType(a.type):"🔒 "+L("Xiran · bixi","Closed · pay"))+(a.id===accLast()?" · 🕘 "+L("Ugu dambeysay","Last used"):"");
-    h+=`<button type="button" role="menuitem" data-acc-id="${esc(a.id)}" class="${a.current?"on":""}">${accIcon(a)}<span class="cswl"><b>${esc(accName(a))}</b><small>${sub}</small></span></button>`});
-  h+=`<div class="cswm" id="coSwMsg" role="status"></div><div class="cswx"><button type="button" data-csw="new">➕ ${L("Shirkad cusub","New company")}</button><button type="button" data-csw="all">👥 ${L("Dhammaan akoonnada","All accounts")}</button></div>`;
-  m.innerHTML=h;
-  const ui={msg:t=>{const e=$("coSwMsg");if(e){e.textContent=t;e.classList.toggle("err",!!t&&!/…$/.test(t))}},lock:on=>m.querySelectorAll("button").forEach(b=>b.disabled=on)};
-  m.querySelectorAll("[data-acc-id]").forEach(b=>b.onclick=()=>{const id=b.dataset.accId;if(id===me.id){coSwClose();return}accSwitch(id,ui)});
-  m.querySelector('[data-csw="new"]').onclick=()=>{coSwClose();accOpen({type:"business"})};
-  m.querySelector('[data-csw="all"]').onclick=()=>{coSwClose();accOpen(null)}}
-function coSwOpen(){const m=$("coSwMenu");coSwMenu();m.hidden=false;$("coSwBtn").setAttribute("aria-expanded","true");
-  accRefresh().then(()=>{if(!m.hidden&&!m.querySelector("button:disabled"))coSwMenu()})}
-function coSwClose(){const m=$("coSwMenu");if(!m||m.hidden)return;if(m.querySelector("button:disabled"))return;m.hidden=true;$("coSwBtn").setAttribute("aria-expanded","false")}
-$("coSwBtn").addEventListener("click",e=>{e.stopPropagation();$("coSwMenu").hidden?coSwOpen():coSwClose()});
-document.addEventListener("click",e=>{if(!e.target.closest?.("#coSw"))coSwClose()});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")coSwClose()});
 /* WhatsApp support */
 const WA_NUM="46767157915";
 document.querySelectorAll("[data-wa]").forEach(a=>{a.href="https://wa.me/"+WA_NUM+"?text="+encodeURIComponent(L("Salaan, HantiGo caawimaad ayaan rabaa","Hi, I need help with HantiGo"))});
@@ -4625,8 +4546,7 @@ function coHead(){const n=brandName(),lg=MODE==="business"?coLogo():"";
 function renderCo(){const n=coName(),lg=coLogo();
   if(document.activeElement!==$("coName"))$("coName").value=n;
   $("coImg").hidden=!lg;if(lg)$("coImg").src=lg;$("coPh").hidden=!!lg;$("coDelLogo").hidden=!lg;
-  $("coAsk").hidden=!(MODE==="business"&&!TEAM&&(!n||!lg)&&!settings().coAskNo);
-  try{if(me&&accLinked()){accMine();renderCoSw()}}catch{}}
+  $("coAsk").hidden=!(MODE==="business"&&!TEAM&&(!n||!lg)&&!settings().coAskNo)}
 function shrinkImage(file,m=256,jpg=false){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
   img.onload=()=>{k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
     c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);let d=jpg?c.toDataURL("image/jpeg",.7):c.toDataURL("image/png");if(d.length>120000)d=c.toDataURL("image/jpeg",jpg?.6:.85);res(d)};
@@ -6374,11 +6294,9 @@ function renderHub(){const av=$("appView"),H=hubSet(),biz=H===HUBS,g=$(biz?"bhGr
   {const pn=$("payNote"),gi=$("glInv"),host=$("ihNotes");if(pn&&gi&&host){if(hubOn()){if(pn.parentElement!==host){host.appendChild(pn);host.appendChild(gi)}host.hidden=pn.hidden&&gi.hidden}
     else{if(pn.parentElement===host){$("glPLd").after(pn);pn.after(gi)}host.hidden=true}}}
   if(!Object.keys(H).length)return;
-  /* AM 2026-12-03: the inventory card carries the company's chosen type, e.g. "🎓 Jaamacad & Iskuul" */
-  if(biz&&H.stk){try{const T=stkLabel();H.stk=[T.ic,T.n,T.d]}catch{}}
   if(biz)$("bhH").textContent="🏢 "+(coName()||L("Shirkaddaada","Your business"));else $("phH").textContent="👤 "+L("Lacagtayda","My money");
   const inf={};for(const k in H){try{inf[k]=hubInfo(k)}catch(e){inf[k]={n:"",badge:0}}}
-  const key=JSON.stringify(inf)+LANG+(H.stk?JSON.stringify(H.stk):"");
+  const key=JSON.stringify(inf)+LANG;
   if(g.dataset.k!==key){g.dataset.k=key;
     g.innerHTML=Object.entries(H).filter(([k])=>k!=="pdy").map(([k,[ic,t,d]])=>{const i=inf[k];return `<button type="button" class="bhbtn" data-hub="${k}">${i.badge?`<span class="bhbadge">${i.badge}</span>`:""}<span class="bhic" aria-hidden="true">${ic}</span><b>${L(...t)}</b><span class="bhd">${L(...d)}</span>${i.n?`<span class="bhn${i.bad?" bad":i.good?" good":""}">${esc(i.n)}</span>`:""}</button>`}).join("")}
   if(av.dataset.tab!=="hub")return;
@@ -6811,9 +6729,7 @@ html[data-mode="business"] #hubSw{grid-template-columns:repeat(var(--hn,4),minma
 BK_KINDS.push("stk");
 HUBS.stk=["📦",["Bakhaarka","Inventory"],["Alaabta, tirada iyo qiimaha: iibku wuu dhimayaa, iibsashaduna way kordhinaysaa","Items, quantity and prices: a sale lowers it, a purchase raises it"]];
 HUB_OF.skPanel="stk";
-const stkAll0=()=>items.filter(i=>i.kind==="stk"&&!i.del&&(i.mode||"business")==="business").sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
-/* AM 2026-12-03: a company sees ONLY its registered inventory type; items from other types' lists are hidden everywhere (kept, never shown) */
-const stkAll=()=>stkMine(stkAll0());
+const stkAll=()=>items.filter(i=>i.kind==="stk"&&!i.del&&(i.mode||"business")==="business").sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
 /* v189 (AM 2026-11-26): corrections. Deleted items stay as a hidden record (del:1) so the owner sees what was deleted, when and why, and can bring it back.
    Every correction is kept on the item (fx: when, who, from → to, reason) and shown in the list, the history and the reports. */
 const stkGone=()=>items.filter(i=>i.kind==="stk"&&i.del&&(i.mode||"business")==="business").sort((a,b)=>String(b.delAt||"").localeCompare(String(a.delAt||"")));
@@ -6832,14 +6748,7 @@ function stkStats(){const tx=stkTx(),l=stkAll().map(s=>({s,q:stkQty(s,tx)}));
   const bl=S.l.filter(x=>stkBlank(x.s)).length;return {n:L(`${S.n} alaab · ${money(S.cost)}`,`${S.n} items · ${money(S.cost)}`)+(S.low?" · "+L(`${S.low} yaraaday`,`${S.low} low`):"")+(bl?" · "+L(`${bl} buuxi`,`${bl} to fill`):""),bad:S.low>0,badge:S.low}}}
 /* ---------- the panel ---------- */
 let skEdit=null,skQ="",skMsg="",skKey="",skF="",skDlP="all";
-/* the company's inventory, named after the type chosen at registration */
-function stkLabel(){const D=["Alaabta, tirada iyo qiimaha: iibku wuu dhimayaa, iibsashaduna way kordhinaysaa","Items, quantity and prices: a sale lowers it, a purchase raises it"];
-  let rt="";try{rt=stkRegType()}catch{}
-  const t=rt&&rt!=="own"?STK_PRE.find(x=>x.id===rt):null;
-  if(t)return {ic:t.ic,n:t.n,d:["📦 Bakhaarka: "+D[0],"📦 Inventory: "+D[1]]};
-  if(rt==="own"){const nm=settings().stkTypeName;if(nm)return {ic:"✍️",n:[nm,nm],d:["📦 Bakhaarka: "+D[0],"📦 Inventory: "+D[1]]}}
-  return {ic:"📦",n:["Bakhaarka","Inventory"],d:D}}
-const SKT={h:()=>{const T=stkLabel();return T.ic+" "+L(...T.n)},
+const SKT={h:()=>"📦 "+L("Bakhaarka","Inventory"),
   lead:()=>L("Alaabta aad iibiso: tirada hadda, qiimaha iibsiga iyo iibka. Marka aad iib qorto tiradu way dhacaysaa; marka aad soo iibsato way kordhaysaa.","The goods you sell: quantity now, buying and selling price. When you record a sale the quantity goes down; when you buy stock it goes up."),
   name:()=>L("Magaca alaabta","Item name"),qty:()=>L("Tirada hadda","Quantity now"),
   unit:()=>L("Halbeegga (ikhtiyaari)","Unit (optional)"),
@@ -7176,22 +7085,15 @@ function stkReset(){if(!$("txStk"))return;$("txStk").value="";$("txStkQ").value=
 {const _se=startEdit;startEdit=function(t){_se(t);try{stkRowUI(true);$("txStk").value=t.stk&&items.some(i=>i.id===t.stk)?t.stk:"";$("txStkQ").value=t.stk?stkN(t.sq):"";$("txStkP").value=t.stk?(t.sp?String(t.sp):(t.sq?String(Math.round(t.amount/t.sq*100)/100):"")):"";stkAuto=false;stkHint()}catch{}}}
 {const _st=stopEdit;stopEdit=function(){_st();try{stkReset()}catch{}}}
 /* ---------- reports: Excel / Word / PDF / PowerPoint (Shirkad) ---------- */
-/* only the inventory of the type chosen at registration, in the app AND in exports. An item counts when it is on that
-   type's ready list, or on no ready list at all (the company's own written items). Items ticked earlier from ANOTHER
-   type's list are kept in the data but hidden everywhere and never exported. */
-function stkExp(){return stkAll()}
-function stkMine(l){let rt="";try{rt=stkRegType();STK_PRE}catch{return l}if(!rt)return l;const mine=new Set(),other=new Set();
-  for(const t of STK_PRE)for(const [,g] of t.g)for(const it of g)for(const n of [it.so,it.en])(t.id===rt?mine:other).add(ckey(n));
-  return l.filter(x=>{const k=ckey(x.name);return mine.has(k)||!other.has(k)})}
-function stkRep(txs){if(MODE!=="business")return null;const l=stkExp();if(!l.length)return null;const all=stkTx(),per=(txs||[]).filter(t=>t.stk&&t.kind==="tx");
+function stkRep(txs){if(MODE!=="business")return null;const l=stkAll();if(!l.length)return null;const all=stkTx(),per=(txs||[]).filter(t=>t.stk&&t.kind==="tx");
   const rows=l.map(s=>{const q=stkQty(s,all),sold=per.filter(t=>t.stk===s.id&&t.type==="in").reduce((a,t)=>a+Number(t.sq||0),0),bought=per.filter(t=>t.stk===s.id&&t.type==="out").reduce((a,t)=>a+Number(t.sq||0),0);
     return {s,q,sold,bought,val:Math.max(0,q)*Number(s.buy||0),low:stkLow(s,q)}});
   return {rows,val:rows.reduce((a,r)=>a+r.val,0),sold:rows.reduce((a,r)=>a+r.sold,0),bought:rows.reduce((a,r)=>a+r.bought,0),low:rows.filter(r=>r.low).length}}
 const SKH=()=>[L("Alaabta","Item"),L("Qaybta","Section"),L("Tirada hadda","Qty now"),L("Qiimaha iibsiga","Buying price"),L("Qiimaha iibka","Selling price"),L("Qiimaha bakhaarka","Stock value"),L("Tirada la iibiyay muddadan","Qty sold this period"),L("Tirada la soo iibsaday muddadan","Qty bought this period"),L("Xaaladda","Status")];
 const skState=r=>r.q<=0?L("Wuu dhammaaday","Out of stock"):r.low?L("Wuu yaraaday","Low stock"):"✓";
-const SKTITLE=()=>{let n="";try{const T=stkLabel();if(T.ic!=="📦")n=" · "+T.ic+" "+L(...T.n)}catch{}return "📦 "+L("Bakhaarka (alaabta iyo tirada)","Inventory (items and quantity)")+n};
+const SKTITLE=()=>"📦 "+L("Bakhaarka (alaabta iyo tirada)","Inventory (items and quantity)");
 /* v187 (AM 12:44): every purchase and sale linked to an item, with price each, total, cost and profit */
-function stkMoves(txs){const by=new Map(stkExp().map(s=>[s.id,s]));
+function stkMoves(txs){const by=new Map(stkAll().map(s=>[s.id,s]));
   const rows=(txs||[]).filter(t=>t.kind==="tx"&&t.stk&&by.has(t.stk)&&(t.type==="in"||t.type==="out")).sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(t=>{const s=by.get(t.stk),q=Number(t.sq||0),a=Number(t.amount||0),each=Number(t.sp)||(q?Math.round(a/q*100)/100:0);
     const cost=t.type==="in"?Math.round(q*(Number(t.sc)||Number(s.buy)||0)*100)/100:0;return {t,s,q,a,each,cost,pr:t.type==="in"?Math.round((a-cost)*100)/100:0}});
   const sum=(f,ty)=>Math.round(rows.filter(r=>r.t.type===ty).reduce((x,r)=>x+r[f],0)*100)/100;
@@ -7213,7 +7115,7 @@ const SKFH=()=>[L("Goorta","When"),L("Alaabta","Item"),L("Isbeddelka","Change"),
 const SKFT=()=>"🛠 "+L("Sixitaannada bakhaarka","Inventory corrections");
 function stkFixes(txs,rng){let [f,t]=rng||["",""];
   if(!rng){const ds=(txs||[]).map(x=>x.date).filter(Boolean).sort();if(!ds.length)return [];f=ds[0];t=ds[ds.length-1]}
-  const ok=new Set(stkExp().map(s=>s.id)),out=[];for(const s of items)if(s.kind==="stk"&&(s.mode||"business")==="business"&&(ok.has(s.id)||s.del))for(const x of (Array.isArray(s.fx)?s.fx:[])){const d=String(x.at||"").slice(0,10);if(f&&(d<f||d>t))continue;out.push({s,x})}
+  const out=[];for(const s of items)if(s.kind==="stk"&&(s.mode||"business")==="business")for(const x of (Array.isArray(s.fx)?s.fx:[])){const d=String(x.at||"").slice(0,10);if(f&&(d<f||d>t))continue;out.push({s,x})}
   return out.sort((a,b)=>String(a.x.at).localeCompare(String(b.x.at)))}
 function stkFixSheet(txs,rng){const F=stkFixes(txs,rng);if(!F.length)return [];
   return [{title:SKFT(),head:SKFH(),rows:F.map(({s,x})=>[skWhen(x.at),s.name+(s.unit?" ("+s.unit+")":""),skFxTxt(x,s).replace(/^\S+ /,""),skBy(x.by),x.r||""])}]}
@@ -7432,12 +7334,7 @@ const STK_PRE=[
 {const box=$("fvStkTypes");if(box)box.innerHTML=STK_PRE.map(t=>`<span>${t.ic} ${esc(L(...t.n))} <small>${t.g.reduce((a,g)=>a+g[1].length,0)}</small></span>`).join("")}
 /* v195: merged ready lists. Old ids keep working: cfm → far, shi → sol, khu → hil */
 const STK_ALIAS={cfm:"far",shi:"sol",khu:"hil"};
-/* AM 2026-12-03: a company works ONLY with the inventory type it chose when it was registered (settings.stkType,
-   from the sign-up choice user_metadata.stk_type). Once chosen it is locked; other types' lists are never offered.
-   No device-wide fallback: several companies can be opened on the same phone and must never borrow each other's type. */
-const stkRegType=()=>{const v=settings().stkType||String(me?.user_metadata?.stk_type||"").slice(0,10);return STK_ALIAS[v]||v};
-const stkType=stkRegType;
-const stkLocked=()=>!!stkRegType();
+const stkType=()=>{const v=settings().stkType||(()=>{try{return localStorage.getItem("hantigo.stkType")||""}catch{return ""}})();return STK_ALIAS[v]||v};
 let skPreOpen=null;
 const skOwnRow=()=>`<div class="skownr"><input data-ow="n" type="text" maxlength="50" aria-label="${esc(L("Magaca alaabta","Item name"))}" placeholder="${esc(L("Magaca alaabta","Item name"))}"><input data-ow="q" type="number" inputmode="decimal" step="any" aria-label="${esc(L("Tirada","Quantity"))}" placeholder="${esc(L("Tirada","Qty"))}"><input data-ow="b" type="number" inputmode="decimal" min="0" step="0.01" aria-label="${esc(L("Qiimaha iibsiga","Buying price"))}" placeholder="${esc(L("Iibsi $","Buy $"))}"><input data-ow="s" type="number" inputmode="decimal" min="0" step="0.01" aria-label="${esc(L("Qiimaha iibka","Selling price"))}" placeholder="${esc(L("Iib $","Sell $"))}"></div>`;
 function skOwnHtml(){const s=settings();
@@ -7462,17 +7359,9 @@ function skSubHead(t){const g=skSub==="all"?null:t.g[Number(skSub)];
 document.addEventListener("click",e=>{const b=e.target.closest("[data-sksub]");if(!b)return;skSub=b.dataset.sksub;const root=b.closest(".skpre"),inAk=!!b.closest("#coStkBox");
   skKey="";const P=$("skPanel");if(P)P.dataset.k="";const cb=$("coStkBox");if(cb)cb.dataset.k="";renderStk();coStkBox();
   setTimeout(()=>{const r=inAk?$("coStkBox")?.querySelector(".skpre"):$("skPre");r?.scrollIntoView({behavior:"smooth",block:"start"})},40)});
-function skPreHtml(ctx){const hm=new Map(stkAll().map(s=>[ckey(s.name),s])),have=new Set(hm.keys()),po=stkLocked()?stkType():(skPreOpen??stkType()),own=po==="own",t=own?null:STK_PRE.find(x=>x.id===po)||null;
-  const lk=stkLocked();
-  /* no type registered yet: the Bakhaarka page shows NO ready lists at all; the type is chosen once, only in
-     Akoon → 🏢 Shirkaddaada (the company's registration details), and from then on only that list exists */
-  if(!lk&&!ctx)return `<div class="skpre owner-only" id="skPre"><p class="sklock"><b>📋 ${esc(L("Nooca bakhaarka shirkaddaada weli lama dooran","Your company's inventory type is not chosen yet"))}</b><small>${esc(L("Liiska diyaarka ah wuxuu ka muuqanayaa oo keliya marka nooca shirkadda la doorto. Hal mar ayaa la doortaa: Akoon → 🏢 Shirkaddaada.","The ready list appears only once the company's type is chosen. It is chosen once: Account → 🏢 Your business."))}</small></p>
-    <button type="button" data-skchoose="1">🏢 ${esc(L("Dooro nooca shirkadda","Choose the company type"))} →</button>
-    <details class="skownd"><summary>✍️ ${L("Ku dar alaab aan liiska ku jirin (adiga qor)","Add items not in the list (write them)")}</summary>${skOwnHtml()}</details>${stkHelpHtml()}</div>`;
-  return `<div class="skpre owner-only"${ctx?"":' id="skPre"'}><h3>📋 ${lk?L("Liiska shirkaddaada","Your company's list"):L("Liis diyaar ah: dooro nooca shirkaddaada","Ready list: choose your type of business")}</h3>
-    ${lk?`<p class="sklock">${own?"✍️ "+esc(settings().stkTypeName||L("Nooc kale (adiga qor)","Other type (your own)")):t?`${t.ic} <b>${esc(L(...t.n))}</b>`:""}<small>🔒 ${esc(L("Waa nooca bakhaarka ee la doortay markii shirkadda la diiwaangelinayay. Shirkaddani waxay heleysaa oo soo saari kartaa kaliya alaabta noocan.","This is the inventory type chosen when the company was registered. This company only gets and exports items of this type."))}</small></p>`
-    :`<select id="skPreType"><option value="">— ${esc(L("Dooro","Choose"))} —</option>${STK_PRE.map(x=>`<option value="${x.id}"${t&&t.id===x.id?" selected":""}>${x.ic} ${esc(L(...x.n))}</option>`).join("")}<option value="own"${own?" selected":""}>✍️ ${esc(L("Nooc kale: qor adiga","Other type: write your own"))}</option></select>
-    <p class="note" style="margin:0">⚠️ ${esc(L("Hal mar ayaad dooranaysaa: kadib shirkaddani waxay ku egtahay noocan oo keliya.","You choose once: after that this company stays with this type only."))}</p>`}
+function skPreHtml(ctx){const hm=new Map(stkAll().map(s=>[ckey(s.name),s])),have=new Set(hm.keys()),own=(skPreOpen??stkType())==="own",t=own?null:STK_PRE.find(x=>x.id===(skPreOpen||stkType()))||null;
+  return `<div class="skpre owner-only"${ctx?"":' id="skPre"'}><h3>📋 ${L("Liis diyaar ah: dooro nooca shirkaddaada","Ready list: choose your type of business")}</h3>
+    <select id="skPreType"><option value="">— ${esc(L("Dooro","Choose"))} —</option>${STK_PRE.map(x=>`<option value="${x.id}"${t&&t.id===x.id?" selected":""}>${x.ic} ${esc(L(...x.n))}</option>`).join("")}<option value="own"${own?" selected":""}>✍️ ${esc(L("Nooc kale: qor adiga","Other type: write your own"))}</option></select>
     ${own?skOwnHtml():""}
     ${t&&skSub===""?skSubsHtml(t,hm):""}
     ${t&&skSub!==""?`${skSubHead(t)}<p class="note" style="margin:0">${L("Calaamadee waxa aad haysato, kadib riix “Ku dar”. Tirada iyo qiimaha hadhow ayaad ku qori kartaa (✏️ Beddel).","Tick what you have, then tap “Add”. You can type the quantity and prices later (✏️ Edit).")}</p>
@@ -7481,10 +7370,8 @@ function skPreHtml(ctx){const hm=new Map(stkAll().map(s=>[ckey(s.name),s])),have
     ${!own?`<details class="skownd"><summary>✍️ ${L("Ku dar alaab aan liiska ku jirin (adiga qor)","Add items not in the list (write them)")}</summary>${skOwnHtml()}</details>`:""}${stkHelpHtml()}</div>`}
 {const _fb=skFormBox;skFormBox=function(ed,cur){return _fb(ed,cur)+(ed&&!cur?skPreHtml():"")}}
 document.addEventListener("change",async e=>{if(e.target.id!=="skPreType")return;skPreOpen=e.target.value||"";skSub="";
-  if(stkLocked()){skPreOpen=null;return}   // locked to the registered type
   if(skPreOpen&&!TEAM&&settings().stkType!==skPreOpen){await put({...settings(),stkType:skPreOpen})}
   skKey="";$("skPanel").dataset.k="";const cb=$("coStkBox");if(cb)cb.dataset.k="";renderStk();coStkBox();if(!e.target.closest("#coStkBox"))$("skPre")?.scrollIntoView({block:"nearest"})});
-document.addEventListener("click",e=>{if(e.target.closest("[data-skchoose]")&&typeof accSecOpen==="function")accSecOpen("co")});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-skgo]");if(!b)return;const id=b.dataset.skgo;if(stkEdit())skEdit=id;skKey="";hubOpen("stk");
   setTimeout(()=>{const f=$("skForm");if(f&&stkEdit()){f.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("skQty")?.focus({preventScroll:true}),300)}},120)});
 /* Akoon → 🏢 Shirkaddaada: under the 📦 checkbox, the chosen type and what is inside the inventory */
@@ -7507,7 +7394,7 @@ document.addEventListener("click",async e=>{if(e.target.id!=="skPreAdd"||TEAM)re
 document.addEventListener("click",e=>{if(e.target.id!=="skOwnMore")return;const b=e.target.closest(".skpre").querySelector("#skOwnRows");b.insertAdjacentHTML("beforeend",skOwnRow());b.lastElementChild.querySelector("input").focus()});
 document.addEventListener("click",async e=>{if(e.target.id!=="skOwnAdd"||TEAM)return;const root=e.target.closest(".skpre");
   const tn=root.querySelector("#skOwnType").value.trim().slice(0,40),grp=root.querySelector("#skOwnGrp").value.trim().slice(0,30),rows=[...root.querySelectorAll("#skOwnRows .skownr")].map(r=>{const g=k=>r.querySelector(`[data-ow="${k}"]`).value.trim();return {name:g("n").replace(/\s+/g," ").slice(0,50),q:Number(g("q"))||0,buy:Math.max(0,Number(g("b"))||0),sell:Math.max(0,Number(g("s"))||0)}}).filter(r=>r.name);
-  if(tn&&settings().stkTypeName!==tn&&(!stkLocked()||stkRegType()==="own"))await put({...settings(),stkTypeName:tn,stkType:"own"});
+  if(tn&&settings().stkTypeName!==tn)await put({...settings(),stkTypeName:tn,stkType:"own"});
   const have=new Set(stkAll().map(s=>ckey(s.name))),base=Date.now();let n=0;
   for(const r of rows){if(have.has(ckey(r.name)))continue;have.add(ckey(r.name));await put({id:uid(),kind:"stk",mode:"business",name:r.name,unit:"",grp,q:r.q,buy:r.buy,sell:r.sell,created:new Date(base+n).toISOString()});n++}
   try{document.activeElement?.blur?.()}catch{}{const cb=$("coStkBox");if(cb){cb.dataset.k="";coStkBox()}}skKey="";$("skPanel").dataset.k="";skFlash(n?"✓ "+L(`${n} alaab ayaa lagu daray. Riix ✏️ Beddel si aad u qorto tirada iyo qiimaha.`,`${n} items added. Tap ✏️ Edit to type the quantity and prices.`):"✓ "+L("Waa la kaydiyay.","Saved."))});
@@ -7527,9 +7414,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-stka
   await put({...s,stkAsk:1,...(on?{mods:[...(Array.isArray(s.mods)?s.mods:[]).filter(x=>x!=="stk"),"stk"]}:{})});if(on){stkSync();hubOpen("stk");setTimeout(()=>$("skPre")?.scrollIntoView({behavior:"smooth",block:"start"}),200)}});
 {const _rh=renderHub;renderHub=function(){const r=_rh();try{stkAskUI()}catch(e){console.warn(e)}return r}}
 /* first run: the type chosen at sign-up is saved on the account */
-{const _r=render;render=function(){_r();try{if(!TEAM&&MODE==="business"&&!settings().stkType){const mt=String(me?.user_metadata?.stk_type||"").slice(0,10);
-  let t=mt;if(!t){const fresh=me?.created_at&&Date.now()-new Date(me.created_at)<36e5;if(fresh){try{t=localStorage.getItem("hantigo.stkType")||""}catch{}}}
-  if(t&&items.some(i=>i.kind==="settings")){try{localStorage.removeItem("hantigo.stkType")}catch{}put({...settings(),stkType:t})}}}catch{}}}
+{const _r=render;render=function(){_r();try{if(!TEAM&&MODE==="business"&&!settings().stkType){const t=(()=>{try{return localStorage.getItem("hantigo.stkType")}catch{return null}})();if(t&&items.some(i=>i.kind==="settings")){try{localStorage.removeItem("hantigo.stkType")}catch{}put({...settings(),stkType:t})}}}catch{}}}
 </script>
 <script>if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>{r.update();document.addEventListener("visibilitychange",()=>{if(!document.hidden)r.update()})}).catch(()=>{}));</script>
 <style>
