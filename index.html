@@ -2695,7 +2695,7 @@ async function accCall(body){
     if(error){let m="";try{m=(await error.context?.json?.())?.error||""}catch{}return {ok:false,error:m||(error.context?.status===404?"missing":"net")}}
     return data||{ok:false,error:"net"}}catch(e){return {ok:false,error:"net"}}}
 function accErr(e,max){return e==="offline"?L("Internet ma jiro. Akoon kale u gudubka internet ayuu u baahan yahay.","No internet. Switching accounts needs internet.")
-  :e==="max"?L(`Hal email waxaa lagu yeelan karaa ugu badnaan ${max||5} akoon.`,`One email can hold at most ${max||5} accounts.`)
+  :e==="max"?L(`Hal email waxaa lagu yeelan karaa ugu badnaan ${max||10} akoon.`,`One email can hold at most ${max||10} accounts.`)
   :e==="company"?L("Ku qor magaca shirkadda.","Enter the company name.")
   :e==="limit"?L("Isku day badan ayaa dhacay. Sug in yar kadibna mar kale isku day.","Too many tries. Wait a little and try again.")
   :e==="missing"?L("Adeeggan weli lama shidin. Nagala soo xiriir WhatsApp.","This service is not switched on yet. Contact us on WhatsApp.")
@@ -2729,7 +2729,7 @@ function accRender(){const box=$("acvList");box.textContent="";
     b.addEventListener("click",()=>a.current?accClose():accSwitch(a.id));box.appendChild(b)});
   $("acvAdd").hidden=!$("acvForm").hidden}
 async function accLoad(){ACCS=null;accRender();const r=await accCall({action:"list"});
-  if(r.ok&&Array.isArray(r.accounts)){ACCS=r.accounts;accRender();if(r.accounts.length>=(r.max||5)){$("acvAdd").hidden=true}}
+  if(r.ok&&Array.isArray(r.accounts)){ACCS=r.accounts;accRender();if(r.accounts.length>=(r.max||10)){$("acvAdd").hidden=true}}
   else{ACCS=[];accRender();$("acvErr").textContent=accErr(r.error)}}
 function accOpen(prefill){acvBackTo=["payView","appView"].find(v=>!$(v).hidden)||"appView";accTexts();$("acvErr").textContent="";
   const f=$("acvForm");f.hidden=!prefill;if(prefill){f.querySelector(`input[name=acvType][value=${prefill.type==="business"?"business":"person"}]`).checked=true;$("acvCo").value=prefill.company||"";$("acvLab").value=""}

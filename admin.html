@@ -361,8 +361,10 @@ const nameOf=p=>info[p.id]?.full_name||"";
 const phoneOf=p=>info[p.id]?.phone||p.phone||"";
 const coOf=p=>info[p.id]?.company||extra[p.id]?.company||"";
 const initial=p=>esc((nameOf(p)||p.email||"?")[0].toUpperCase());
-function whoLines(p){const ph=phoneOf(p),evc=p.phone&&String(p.phone).replace(/\D/g,"")!==String(ph).replace(/\D/g,"")?p.phone:"";
-  return `<div class="cinfo"><span>✉️ ${esc(p.email||"—")}</span><span>📞 ${esc(ph||"—")}</span>${evc?`<span>💳 EVC: ${esc(evc)}</span>`:""}${coOf(p)?`<span>🏢 ${esc(coOf(p))}</span>`:""}</div>`}
+/* how many accounts share this email (one email can hold up to 10 accounts) */
+const accsOf=p=>{const e=String(p.email||"").toLowerCase();return e?rows.filter(r=>!r.is_admin&&String(r.email||"").toLowerCase()===e).length:0};
+function whoLines(p){const ph=phoneOf(p),evc=p.phone&&String(p.phone).replace(/\D/g,"")!==String(ph).replace(/\D/g,"")?p.phone:"",na=accsOf(p);
+  return `<div class="cinfo"><span>✉️ ${esc(p.email||"—")}</span>${na>1?`<span title="Email-kan wuxuu leeyahay ${na} akoon (ugu badnaan 10)">👥 ${na} akoon</span>`:""}<span>📞 ${esc(ph||"—")}</span>${evc?`<span>💳 EVC: ${esc(evc)}</span>`:""}${coOf(p)?`<span>🏢 ${esc(coOf(p))}</span>`:""}</div>`}
 /* "Galay ugu dambeyn": when the customer last signed in, and when they last saved something in the app */
 function seenLine(p){const si=signInAt(p),du=dataAt(p);if(!si&&!du)return hasInfo||hasExtra?`<div class="seen">🔑 Galay ugu dambeyn: weli ma galin</div>`:"";
   const on=isToday(activeAt(p));

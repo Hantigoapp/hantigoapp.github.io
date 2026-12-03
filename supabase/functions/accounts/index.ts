@@ -13,7 +13,7 @@
 //    (generateLink, no email is sent). The app exchanges it with verifyOtp and opens that account.
 //
 // Deploy: Supabase → Edge Functions → Deploy a new function → name "accounts" → paste this file. Keep "Verify JWT" ON.
-// Uses SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY (always there). Optional secret MAX_ACCOUNTS (default 5).
+// Uses SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY (always there). Optional secret MAX_ACCOUNTS (default 10, which is also the top limit).
 //
 // Requests (POST, signed in):
 //   { action: "list" }                                              → { ok, accounts: [...] }
@@ -31,7 +31,7 @@ const json = (b: unknown, s = 200) =>
 const env = (k: string) => Deno.env.get(k) ?? "";
 const clean = (s: unknown, n: number) => String(s ?? "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
 const isId = (s: unknown) => typeof s === "string" && /^[0-9a-f-]{36}$/i.test(s);
-const MAX = Math.max(2, Math.min(10, Number(env("MAX_ACCOUNTS")) || 5));   // all accounts together, main included
+const MAX = Math.max(2, Math.min(10, Number(env("MAX_ACCOUNTS")) || 10));   // all accounts together, main included
 
 // simple in-memory limit per person (per function instance)
 const hits = new Map<string, number[]>();
@@ -106,7 +106,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "create") {
-      if (tooMany("c" + mainId, 5, 3600_000)) return json({ ok: false, error: "limit" }, 429);
+      if (tooMany("c" + mainId, 10, 3600_000)) return json({ ok: false, error: "limit" }, 429);
       // count only accounts that still exist (a deleted extra account frees its place)
       const { data: live } = await admin.from("profiles").select("id").in("id", group);
       if ((live ?? []).length >= MAX) return json({ ok: false, error: "max", max: MAX });
