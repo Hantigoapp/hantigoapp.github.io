@@ -6374,9 +6374,11 @@ function renderHub(){const av=$("appView"),H=hubSet(),biz=H===HUBS,g=$(biz?"bhGr
   {const pn=$("payNote"),gi=$("glInv"),host=$("ihNotes");if(pn&&gi&&host){if(hubOn()){if(pn.parentElement!==host){host.appendChild(pn);host.appendChild(gi)}host.hidden=pn.hidden&&gi.hidden}
     else{if(pn.parentElement===host){$("glPLd").after(pn);pn.after(gi)}host.hidden=true}}}
   if(!Object.keys(H).length)return;
+  /* AM 2026-12-03: the inventory card carries the company's chosen type, e.g. "🎓 Jaamacad & Iskuul" */
+  if(biz&&H.stk){try{const T=stkLabel();H.stk=[T.ic,T.n,T.d]}catch{}}
   if(biz)$("bhH").textContent="🏢 "+(coName()||L("Shirkaddaada","Your business"));else $("phH").textContent="👤 "+L("Lacagtayda","My money");
   const inf={};for(const k in H){try{inf[k]=hubInfo(k)}catch(e){inf[k]={n:"",badge:0}}}
-  const key=JSON.stringify(inf)+LANG;
+  const key=JSON.stringify(inf)+LANG+(H.stk?JSON.stringify(H.stk):"");
   if(g.dataset.k!==key){g.dataset.k=key;
     g.innerHTML=Object.entries(H).filter(([k])=>k!=="pdy").map(([k,[ic,t,d]])=>{const i=inf[k];return `<button type="button" class="bhbtn" data-hub="${k}">${i.badge?`<span class="bhbadge">${i.badge}</span>`:""}<span class="bhic" aria-hidden="true">${ic}</span><b>${L(...t)}</b><span class="bhd">${L(...d)}</span>${i.n?`<span class="bhn${i.bad?" bad":i.good?" good":""}">${esc(i.n)}</span>`:""}</button>`}).join("")}
   if(av.dataset.tab!=="hub")return;
@@ -6830,7 +6832,14 @@ function stkStats(){const tx=stkTx(),l=stkAll().map(s=>({s,q:stkQty(s,tx)}));
   const bl=S.l.filter(x=>stkBlank(x.s)).length;return {n:L(`${S.n} alaab · ${money(S.cost)}`,`${S.n} items · ${money(S.cost)}`)+(S.low?" · "+L(`${S.low} yaraaday`,`${S.low} low`):"")+(bl?" · "+L(`${bl} buuxi`,`${bl} to fill`):""),bad:S.low>0,badge:S.low}}}
 /* ---------- the panel ---------- */
 let skEdit=null,skQ="",skMsg="",skKey="",skF="",skDlP="all";
-const SKT={h:()=>"📦 "+L("Bakhaarka","Inventory"),
+/* the company's inventory, named after the type chosen at registration */
+function stkLabel(){const D=["Alaabta, tirada iyo qiimaha: iibku wuu dhimayaa, iibsashaduna way kordhinaysaa","Items, quantity and prices: a sale lowers it, a purchase raises it"];
+  let rt="";try{rt=stkRegType()}catch{}
+  const t=rt&&rt!=="own"?STK_PRE.find(x=>x.id===rt):null;
+  if(t)return {ic:t.ic,n:t.n,d:["📦 Bakhaarka: "+D[0],"📦 Inventory: "+D[1]]};
+  if(rt==="own"){const nm=settings().stkTypeName;if(nm)return {ic:"✍️",n:[nm,nm],d:["📦 Bakhaarka: "+D[0],"📦 Inventory: "+D[1]]}}
+  return {ic:"📦",n:["Bakhaarka","Inventory"],d:D}}
+const SKT={h:()=>{const T=stkLabel();return T.ic+" "+L(...T.n)},
   lead:()=>L("Alaabta aad iibiso: tirada hadda, qiimaha iibsiga iyo iibka. Marka aad iib qorto tiradu way dhacaysaa; marka aad soo iibsato way kordhaysaa.","The goods you sell: quantity now, buying and selling price. When you record a sale the quantity goes down; when you buy stock it goes up."),
   name:()=>L("Magaca alaabta","Item name"),qty:()=>L("Tirada hadda","Quantity now"),
   unit:()=>L("Halbeegga (ikhtiyaari)","Unit (optional)"),
@@ -7180,7 +7189,7 @@ function stkRep(txs){if(MODE!=="business")return null;const l=stkExp();if(!l.len
   return {rows,val:rows.reduce((a,r)=>a+r.val,0),sold:rows.reduce((a,r)=>a+r.sold,0),bought:rows.reduce((a,r)=>a+r.bought,0),low:rows.filter(r=>r.low).length}}
 const SKH=()=>[L("Alaabta","Item"),L("Qaybta","Section"),L("Tirada hadda","Qty now"),L("Qiimaha iibsiga","Buying price"),L("Qiimaha iibka","Selling price"),L("Qiimaha bakhaarka","Stock value"),L("Tirada la iibiyay muddadan","Qty sold this period"),L("Tirada la soo iibsaday muddadan","Qty bought this period"),L("Xaaladda","Status")];
 const skState=r=>r.q<=0?L("Wuu dhammaaday","Out of stock"):r.low?L("Wuu yaraaday","Low stock"):"✓";
-const SKTITLE=()=>"📦 "+L("Bakhaarka (alaabta iyo tirada)","Inventory (items and quantity)");
+const SKTITLE=()=>{let n="";try{const T=stkLabel();if(T.ic!=="📦")n=" · "+T.ic+" "+L(...T.n)}catch{}return "📦 "+L("Bakhaarka (alaabta iyo tirada)","Inventory (items and quantity)")+n};
 /* v187 (AM 12:44): every purchase and sale linked to an item, with price each, total, cost and profit */
 function stkMoves(txs){const by=new Map(stkExp().map(s=>[s.id,s]));
   const rows=(txs||[]).filter(t=>t.kind==="tx"&&t.stk&&by.has(t.stk)&&(t.type==="in"||t.type==="out")).sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(t=>{const s=by.get(t.stk),q=Number(t.sq||0),a=Number(t.amount||0),each=Number(t.sp)||(q?Math.round(a/q*100)/100:0);
@@ -7455,6 +7464,11 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sksub]");i
   setTimeout(()=>{const r=inAk?$("coStkBox")?.querySelector(".skpre"):$("skPre");r?.scrollIntoView({behavior:"smooth",block:"start"})},40)});
 function skPreHtml(ctx){const hm=new Map(stkAll().map(s=>[ckey(s.name),s])),have=new Set(hm.keys()),po=stkLocked()?stkType():(skPreOpen??stkType()),own=po==="own",t=own?null:STK_PRE.find(x=>x.id===po)||null;
   const lk=stkLocked();
+  /* no type registered yet: the Bakhaarka page shows NO ready lists at all; the type is chosen once, only in
+     Akoon → 🏢 Shirkaddaada (the company's registration details), and from then on only that list exists */
+  if(!lk&&!ctx)return `<div class="skpre owner-only" id="skPre"><p class="sklock"><b>📋 ${esc(L("Nooca bakhaarka shirkaddaada weli lama dooran","Your company's inventory type is not chosen yet"))}</b><small>${esc(L("Liiska diyaarka ah wuxuu ka muuqanayaa oo keliya marka nooca shirkadda la doorto. Hal mar ayaa la doortaa: Akoon → 🏢 Shirkaddaada.","The ready list appears only once the company's type is chosen. It is chosen once: Account → 🏢 Your business."))}</small></p>
+    <button type="button" data-skchoose="1">🏢 ${esc(L("Dooro nooca shirkadda","Choose the company type"))} →</button>
+    <details class="skownd"><summary>✍️ ${L("Ku dar alaab aan liiska ku jirin (adiga qor)","Add items not in the list (write them)")}</summary>${skOwnHtml()}</details>${stkHelpHtml()}</div>`;
   return `<div class="skpre owner-only"${ctx?"":' id="skPre"'}><h3>📋 ${lk?L("Liiska shirkaddaada","Your company's list"):L("Liis diyaar ah: dooro nooca shirkaddaada","Ready list: choose your type of business")}</h3>
     ${lk?`<p class="sklock">${own?"✍️ "+esc(settings().stkTypeName||L("Nooc kale (adiga qor)","Other type (your own)")):t?`${t.ic} <b>${esc(L(...t.n))}</b>`:""}<small>🔒 ${esc(L("Waa nooca bakhaarka ee la doortay markii shirkadda la diiwaangelinayay. Shirkaddani waxay heleysaa oo soo saari kartaa kaliya alaabta noocan.","This is the inventory type chosen when the company was registered. This company only gets and exports items of this type."))}</small></p>`
     :`<select id="skPreType"><option value="">— ${esc(L("Dooro","Choose"))} —</option>${STK_PRE.map(x=>`<option value="${x.id}"${t&&t.id===x.id?" selected":""}>${x.ic} ${esc(L(...x.n))}</option>`).join("")}<option value="own"${own?" selected":""}>✍️ ${esc(L("Nooc kale: qor adiga","Other type: write your own"))}</option></select>
@@ -7470,6 +7484,7 @@ document.addEventListener("change",async e=>{if(e.target.id!=="skPreType")return
   if(stkLocked()){skPreOpen=null;return}   // locked to the registered type
   if(skPreOpen&&!TEAM&&settings().stkType!==skPreOpen){await put({...settings(),stkType:skPreOpen})}
   skKey="";$("skPanel").dataset.k="";const cb=$("coStkBox");if(cb)cb.dataset.k="";renderStk();coStkBox();if(!e.target.closest("#coStkBox"))$("skPre")?.scrollIntoView({block:"nearest"})});
+document.addEventListener("click",e=>{if(e.target.closest("[data-skchoose]")&&typeof accSecOpen==="function")accSecOpen("co")});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-skgo]");if(!b)return;const id=b.dataset.skgo;if(stkEdit())skEdit=id;skKey="";hubOpen("stk");
   setTimeout(()=>{const f=$("skForm");if(f&&stkEdit()){f.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("skQty")?.focus({preventScroll:true}),300)}},120)});
 /* Akoon → 🏢 Shirkaddaada: under the 📦 checkbox, the chosen type and what is inside the inventory */
