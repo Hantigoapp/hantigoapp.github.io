@@ -538,6 +538,16 @@ html:not(.role-staff) #appView .staff-only,html:not(.role-staff) .staff-only{dis
 .sftile{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:4px}
 .sftile .lbl{font-size:.78rem;color:var(--muted);font-weight:600}
 .sftile .in{color:var(--in)}.sftile .out{color:var(--out)}
+.sftoday{display:grid;gap:6px}.sftoday h3,.pplist h3{margin:4px 0 0;font-size:.9rem}
+.ppli{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:.92rem}
+.ppli:first-of-type{border-top:0}.ppli>span:first-child{min-width:0}.ppli small{color:var(--muted)}.ppli .amt{white-space:nowrap;font-weight:700}
+.pplist{display:grid;gap:8px}.ppp{border:1px solid var(--line);border-radius:14px;padding:4px 12px}
+.ppp>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;padding:8px 0;font-weight:700}
+.ppp>summary::-webkit-details-marker{display:none}.ppp>summary .ppn{display:flex;align-items:center;gap:6px;min-width:0}
+.ppp>summary .pps{display:flex;gap:8px;font-size:.9rem;white-space:nowrap}.ppp .in{color:var(--in)}.ppp .out{color:var(--out)}
+.ppp>summary .ppc{font-weight:500;color:var(--muted);font-size:.8rem}.ppp[open]>summary{border-bottom:1px solid var(--line)}
+@media (min-width:900px){#appView[data-tab="home"] #ppPanel{grid-column:1/-1}.pplist{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+.pptot{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:700;font-size:.92rem}.pptot .in{color:var(--in)}.pptot .out{color:var(--out)}
 .sfact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .sfact button{min-height:46px;font-weight:700}
 .rolesel{width:auto;min-height:36px;padding:4px 8px;font-size:.85rem}
@@ -1313,6 +1323,7 @@ html:not([data-mode="business"]) #appView[data-tab="home"] #perHub{grid-column:1
     <div class="sfhead"><h2 id="sfH">👷 Dashboard-ka shaqaalaha</h2><span class="rolepill" id="sfCo"></span></div>
     <p class="note" style="margin:0">Waxaad halkan ku arkaysaa oo keliya waxa aad adigu qortay. Lacagta shirkadda, mushaharka iyo warbixinnada maamulka waxaa arka milkiilaha iyo maamulaha.</p>
     <div class="sftiles" id="sfTiles"></div>
+    <div class="sftoday" id="sfToday"></div>
     <div class="sfact"><button type="button" class="primary" data-sfq="in">+ Soo galay</button><button type="button" data-sfq="out">− Ka baxay</button><button type="button" data-sfq="sick">🤒 Waan xanuunsanahay</button><button type="button" data-sfq="leave">🏖️ Codso fasax</button></div>
     <p class="note" id="sfMsg" role="status" style="margin:0"></p>
   </section>
@@ -1342,6 +1353,11 @@ html:not([data-mode="business"]) #appView[data-tab="home"] #perHub{grid-column:1
 
   <section class="panel person-only bizhub" aria-labelledby="phH" data-tab="home" id="perHub"><div class="panel-head"><h2 id="phH">👤 Lacagtayda</h2></div><div class="bhgrid" id="phGrid"></div></section>
   <section class="panel biz-only mgr-only bizhub" aria-labelledby="bhH" data-tab="home" id="bizHub"><div class="panel-head"><h2 id="bhH">🏢 Shirkaddaada</h2></div><div class="bhgrid" id="bhGrid"></div></section>
+  <section class="panel biz-only mgr-only pppanel" aria-labelledby="ppH" data-tab="home" id="ppPanel" hidden>
+    <div class="panel-head"><h2 id="ppH">👥 Shaqaalaha: yaa wax galiyay</h2><span class="dynav"><button type="button" class="icon" data-ppnav="-1" aria-label="Maalintii hore">‹</button><b id="ppDay"></b><button type="button" class="icon" data-ppnav="1" aria-label="Maalinta xigta">›</button></span></div>
+    <p class="note" id="ppNote" style="margin:0"></p>
+    <div id="ppList" class="pplist"></div>
+  </section>
 
   <nav class="hjump no-staff" id="hJump" data-tab="home" aria-label="Qaybaha Guriga"></nav>
 
@@ -2562,6 +2578,38 @@ $("sfPanel")?.addEventListener("click",async e=>{const b=e.target.closest("[data
   if(q==="in"||q==="out"){goTab("add");const r=$(q==="in"?"tIn":"tOut");if(r&&!r.checked)r.click();setTimeout(()=>{const x=$("amount");if(x&&x.offsetParent)x.focus()},60);return}
   if(q==="sick"){$("sickBtn").click();$("sfMsg").textContent=$("lvErr").textContent;return}
   goTab("plan");setTimeout(()=>{$("lvForm")?.scrollIntoView({block:"start"});$("lvFrom")?.focus()},60)});
+/* ---------- who entered what (Shirkad, AM 2026-12-08): staff see only their own entries of the day,
+   owner + managers see every person's money in / out for the chosen day on Guriga ---------- */
+const ppLc=v=>String(v||"").trim().toLowerCase();
+const ppMN=m=>{const n=String(m).split("@")[0].replace(/[._\-]+/g," ").trim();return n?n.replace(/\b\p{L}/gu,c=>c.toUpperCase()):m};
+const ppTime=t=>{try{return wrTime(t)}catch{return ""}};
+const ppLine=t=>`<div class="ppli"><span><span class="amt ${t.type}">${t.type==="in"?"+":"−"}</span> ${esc(T(t.cat))}${t.place?" · "+esc(t.place):""}<br><small>${[ppTime(t),esc(T(t.method||"Kaash")),t.note?esc(t.note):""].filter(Boolean).join(" · ")}</small></span><span class="amt ${t.type}">${t.type==="in"?"+":"−"}${money(t.amount)}</span></div>`;
+const ppSort=a=>a.slice().sort((x,y)=>String(y.created||"").localeCompare(String(x.created||"")));
+function renderStaffToday(txs){const box=$("sfToday");if(!box)return;const t=today(),l=ppSort(txs.filter(x=>isMine(x)&&x.date===t&&(x.type==="in"||x.type==="out")));
+  box.innerHTML=`<h3>📝 ${L("Maanta waxaad galisay","What you entered today")}</h3>`+(l.length?l.map(ppLine).join(""):`<p class="empty" style="margin:0">${L("Maanta weli waxba ma aadan galin.","You have not entered anything today.")}</p>`)+
+  `<p class="note" style="margin:0">👁 ${L("Milkiilaha iyo maamulaha ayaa arka. Shaqaalaha kale ma arkaan.","The owner and managers see this. Other staff do not.")}</p>`}
+let ppDay=null;
+const ppOwner=()=>ppLc(TEAM?companies.find(c=>c.owner_id===TEAM)?.owner_email:realMail());
+function ppWho(m){m=ppLc(m);const own=ppOwner();
+  if(!m||m===own)return {k:own||"owner",n:(!TEAM?L("Adiga","You")+" · ":"")+L("Milkiilaha","Owner"),ic:"🏢",me:!TEAM};
+  const e=mine("bill").find(b=>b.emp&&(ppLc(b.mail)===m||ppLc(b.who)===m)),r=!TEAM?staffRoles[m]:"";
+  return {k:m,n:(m===ppLc(myMail())?L("Adiga","You")+" · ":"")+(e&&e.who&&!String(e.who).includes("@")?e.who:ppMN(m)),ic:r==="manager"?"🧑‍💼":"👷",role:r?(r==="manager"?L("Maamule","Manager"):L("Shaqaale","Staff")):"",mail:m,me:m===ppLc(myMail())}}
+function renderPeople(){const p=$("ppPanel");if(!p)return;
+  const on=MODE==="business"&&MGR()&&(!!TEAM||hasStaff);p.hidden=!on;if(!on)return;
+  $("ppH").textContent="👥 "+L("Shaqaalaha: yaa wax galiyay","Staff: who entered what");p.querySelector('[data-ppnav="-1"]').setAttribute("aria-label",L("Maalintii hore","Previous day"));p.querySelector('[data-ppnav="1"]').setAttribute("aria-label",L("Maalinta xigta","Next day"));
+  const t=today();if(!ppDay||ppDay>t)ppDay=t;
+  const l=mine("tx").filter(x=>x.date===ppDay&&(x.type==="in"||x.type==="out")),g={};
+  l.forEach(x=>{const w=ppWho(x.by);(g[w.k]=g[w.k]||{w,a:[]}).a.push(x)});
+  const sm=(a,k)=>a.filter(x=>x.type===k).reduce((s,x)=>s+Number(x.amount||0),0);
+  const sh=new Date(t);sh.setDate(sh.getDate()-1);const y=sh.getFullYear()+"-"+String(sh.getMonth()+1).padStart(2,"0")+"-"+String(sh.getDate()).padStart(2,"0");
+  $("ppDay").textContent=ppDay===t?L("Maanta","Today"):ppDay===y?L("Shalay","Yesterday"):fmtD(ppDay);
+  p.querySelector('[data-ppnav="1"]').disabled=ppDay>=t;
+  const gs=Object.values(g).sort((a,b)=>(a.w.ic==="🏢")-(b.w.ic==="🏢")||b.a.length-a.a.length);
+  $("ppNote").innerHTML=l.length?`<span class="pptot"><span>${L(`${gs.length} qof · ${l.length} qoraal`,`${gs.length} ${gs.length===1?"person":"people"} · ${l.length} ${l.length===1?"entry":"entries"}`)}</span><span class="in">+${money(sm(l,"in"))}</span><span class="out">−${money(sm(l,"out"))}</span></span>`:"";
+  $("ppList").innerHTML=gs.length?gs.map(({w,a},i)=>`<details class="ppp"${i===0&&gs.length===1?" open":""}><summary><span class="ppn">${w.ic} <span>${esc(w.n)}${w.role?` <span class="pill">${esc(w.role)}</span>`:""}<br><span class="ppc">${w.mail&&!w.me?esc(w.mail)+" · ":""}${L(a.length+" qoraal",a.length+(a.length===1?" entry":" entries"))}</span></span></span><span class="pps"><span class="in">+${money(sm(a,"in"))}</span><span class="out">−${money(sm(a,"out"))}</span></span></summary>${ppSort(a).map(ppLine).join("")}</details>`).join("")
+    :`<p class="empty" style="margin:0">${ppDay===t?L("Maanta weli qofna wax ma galin.","Nobody has entered anything today yet."):L("Maalintaas qofna wax ma galin.","Nobody entered anything that day.")}</p>`}
+$("ppPanel")?.addEventListener("click",e=>{const b=e.target.closest("[data-ppnav]");if(!b)return;const d=new Date((ppDay||today())+"T12:00:00");d.setDate(d.getDate()+Number(b.dataset.ppnav));
+  const v=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");if(v>today())return;ppDay=v;renderPeople()});
 document.addEventListener("change",async e=>{const s=e.target.closest("[data-staffrole]");if(!s||TEAM)return;
   const email=s.dataset.staffrole,role=s.value==="manager"?"manager":"staff",was=staffRoles[email]||"staff";
   if(role==="manager"&&!confirm(L(`${email} ma ka dhigaysaa 🧑‍💼 Maamule?\n\nMaamuluhu wuxuu arkayaa lacagta shirkadda oo dhan, mushaharka, tirakoobka, deymaha iyo warbixinnada, wuuna oggolaan karaa fasaxa.`,`Make ${email} a 🧑‍💼 Manager?\n\nA manager sees all company money, salaries, statistics, debts and reports, and can approve leave.`))){s.value=was;return}
@@ -3226,7 +3274,7 @@ function render(){
   ].map(([label,current,previous,change,good])=>`<div class="mc-item"><span class="note">${label}</span><b>${money(current)}</b><span class="note">${L("Bishan","This month")}</span><span class="note">${L("Bishii hore","Last month")}: ${money(previous)}</span><span class="note ${good?"mc-up":"mc-down"}">${change}</span></div>`).join("");
   {const bt=txs.filter(upToView),past=vEnd()<today();$("sBal").textContent=money(sum(bt,"in")-sum(bt,"out"));
    $("sBalL").textContent=past?L("Lacagta akoonkaaga · dhammaadka ","Account balance · end of ")+MONTHS[view.getMonth()]+" "+view.getFullYear():L("Lacagta akoonkaaga","Account balance")}
-  renderGlance(mi,mo);renderPL(txs);renderStaffDash(txs);
+  renderGlance(mi,mo);renderPL(txs);renderStaffDash(txs);try{if(STAFF())renderStaffToday(txs);renderPeople()}catch(e){console.warn(e)}
   {const mb=methBal(txs.filter(upToView),mineTr().filter(upToView));$("sMethods").innerHTML=`<div class="mphead"><small>${L("Meesha lacagtu ku jirto","Where your money is")}</small><button type="button" class="mptr" data-tr="1">⇄ ${L("Wareeji","Move")}</button></div>`
     +METHODS.map(m=>`<span class="mp${(mb[m]||0)<0?" neg":""}" role="button" tabindex="0" data-tdb="balTD" data-tdd="m:${esc(m)}" title="${esc(L("Riix si aad u aragto oo u saxdo","Tap to see and fix"))}"><i aria-hidden="true">${TR_IC[m]||"💵"}</i><small>${T(m)}</small><b>${(mb[m]||0)<0?"−":""}${money(Math.abs(mb[m]||0))}</b></span>`).join("")}
   /* v189 (AM 13:36): EVC, Bank and Cash are always active: tap one → add money to it / take money out of it / move, and see what is inside */
