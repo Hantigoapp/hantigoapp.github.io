@@ -132,6 +132,7 @@ input,select{width:100%;min-width:0;border:1px solid var(--line);background:var(
 .gpedit{display:grid;gap:8px;padding:10px;border:1px dashed var(--line);border-radius:10px}
 .gplan-hint{margin:0}
 .yrsum{display:grid;gap:8px}.yrsum .yrt{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.yrsum .yrt>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:2px;min-width:0}.yrsum .yrt span{font-size:.8rem;color:var(--muted)}.yrsum .yrt b{font-size:1.05rem;overflow-wrap:anywhere}.yrsum .pos{color:var(--in)}.yrsum .neg{color:var(--out)}.yrbars{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;align-items:end;height:70px;padding-top:4px}.yrbars i{display:block;border-radius:3px 3px 0 0;min-height:2px}.yrbars i.pos{background:var(--in)}.yrbars i.neg{background:var(--out)}.yrbars i.zero{background:var(--line)}.yrlab{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;font-size:.62rem;color:var(--muted);text-align:center}
+.remh{margin:14px 0 2px;font-size:1rem}.pushask{border:1px solid var(--accent);border-radius:14px;padding:12px 14px;display:grid;gap:8px;margin:0 0 12px}.pushask p{margin:0}.pushask .row{display:flex;flex-wrap:wrap;gap:8px}.pushask button{flex:1 1 140px}
 .remlist{display:grid;gap:2px}.remrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:8px 0;border-bottom:1px solid var(--line)}.remrow:last-child{border-bottom:0}.remrow .chk{flex:1 1 220px;min-height:36px}.remrow .chk input{width:20px!important;height:20px}.remsub{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted);flex:0 1 auto}.remsub select{width:auto;min-width:0}html.role-staff #remPanel .no-staff{display:none!important}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .chip{padding:5px 11px;border-radius:99px;font-size:.85rem}
@@ -1304,6 +1305,7 @@ html:not([data-mode="business"]) #appView[data-tab="home"] #perHub{grid-column:1
   <div id="coAsk" class="banner" data-tab="home" hidden><b>🏢 Ku dar astaanta shirkaddaada</b> Magaca iyo astaanta (logo) shirkadda ayaa ka muuqanaya warbixinnada aad soo dejiso.
     <div class="goal-actions" style="margin-top:8px"><button type="button" class="primary" id="coAskGo">Ku dar hadda</button><button type="button" class="del" id="coAskNo">Mar dambe</button></div></div>
   <div id="alerts" class="alerts no-staff" role="status" data-tab="home" hidden></div>
+  <div id="pushAsk" class="pushask no-staff" data-tab="home" hidden><p><b>🔔 Hel warbixinta lacagta maalin kasta</b><br><span class="note">Wixii soo galay iyo wixii ka baxay maanta ayaa taleefankaaga kuu imanaya, xitaa marka HantiGo xiran yahay.</span></p><div class="row"><button type="button" class="primary" id="pushAskOn">Shid ogeysiisyada</button><button type="button" id="pushAskNo">Maya, mahadsanid</button></div></div>
   <div id="zcBox" class="zcbox no-staff" role="status" data-tab="home" hidden></div>
   <div class="hubbar no-staff" id="hubBar" data-tab="hub" data-hubs="cust inv staff rep stk pwr pdy pch pst"><div class="hubtop"><button type="button" class="hubback" id="hubBack">← Guriga</button><h2 id="hubTitle"></h2></div><div class="hubsw" id="hubSw" role="group"></div><div class="hubact" id="hubAct"></div></div>
 
@@ -1806,6 +1808,15 @@ html:not([data-mode="business"]) #appView[data-tab="home"] #perHub{grid-column:1
         </div>
         <div class="goal-actions" id="notifyRow" hidden><button type="button" id="notifyBtn">🔔 Shid ogeysiisyada taleefanka</button><button type="button" id="remTest">Tijaabi hadda</button><span class="note" id="notifyMsg" role="status"></span></div>
         <p class="note" style="margin:0" id="remNote">Ogeysiisku wuxuu yimaadaa saacadda aad dooratay marka HantiGo furan yahay, ama marka ugu horreysa ee aad furto saacaddaas kadib. Mar keliya maalintii.</p>
+        <h3 class="remh no-staff" id="remMoneyH">📲 Ogeysiisyada lacagta</h3>
+        <p class="note no-staff" style="margin:0">Waxay kuu imanayaan xitaa marka HantiGo xiran yahay, kadib marka aad riixdo "🔔 Shid ogeysiisyada taleefanka" hal mar.</p>
+        <div class="remlist no-staff">
+          <div class="remrow"><label class="chk"><input type="checkbox" id="remSum"> <span>📊 Warbixin maalinle: wixii soo galay iyo wixii ka baxay maanta</span></label>
+            <label class="remsub"><span>Saacadda</span><input type="time" id="remSumTime" value="21:00" style="width:auto"></label></div>
+          <div class="remrow"><label class="chk"><input type="checkbox" id="remMoney"> <span>💸 Isla markiiba marka lacag soo gasho ama ka baxdo</span></label></div>
+          <div class="remrow biz-only"><label class="chk"><input type="checkbox" id="remStock"> <span>📦 Alaab dhammaatay ama dhammaan rabta</span></label>
+            <span class="note remsub">Tirada "Ii sheeg marka ay ka yaraato" ee alaab kasta</span></div>
+        </div>
         <span class="note" id="remMsg" role="status"></span>
       </section>
 
@@ -2002,6 +2013,7 @@ const EN={"Mushahar & shaqo":"Salary & work","Saacado dheeri":"Overtime","Gunno 
 
 
 /* goals plan, reminders, yearly report */Object.assign(EN,{"📅 Taariikhda la doonayo in la gaaro": "📅 Date you want to reach it", "💵 Inta bil kasta la kaydinayo": "💵 Amount saved each month", "Labadan waa ikhtiyaari. Geli taariikh, waxaan kuu xisaabinaynaa inta bil kasta loo baahan yahay.": "Both are optional. Enter a date and we work out how much you need each month.", "🔔 Xusuusinnada": "🔔 Reminders", "Dooro xusuusinnada aad rabto iyo goorta lagu soo diro. Waxay ka muuqdaan Guriga, ogeysiiskuna taleefanka ayuu kuu imanayaa.": "Choose the reminders you want and when they are sent. They show on Home, and the notification comes to your phone.", "📄 Biilasha iyo kharashyada joogtada ah": "📄 Bills and regular costs", "Goorma": "When", "Maalinta lacagta": "On the due day", "1 maalin ka hor": "1 day before", "2 maalmood ka hor": "2 days before", "3 maalmood ka hor": "3 days before", "5 maalmood ka hor": "5 days before", "7 maalmood ka hor": "7 days before", "💰 Miisaaniyadda bishan": "💰 This month's budget", "Marka la isticmaalo": "When used", "🎯 Yoolalka kaydka (qaybta bishan)": "🎯 Savings goals (this month's part)", "Laga bilaabo maalinta": "From day", "💳 Deymaha": "💳 Debts", "Isla maalmaha biilasha": "Same days as bills", "🏖️ Fasaxa iyo xanuunka shaqaalaha": "🏖️ Staff leave and sick days", "✍️ Xusuusin maalinle: qor lacagta maanta": "✍️ Daily reminder: enter today's money", "Haddii aadan waxba qorin maalintaas": "If you entered nothing that day", "⏰ Waqtiga ogeysiiska": "⏰ Notification time", "Maalmaha": "Days", "Maalin kasta": "Every day", "Sabti – Khamiis": "Saturday – Thursday", "Isniin – Jimce": "Monday – Friday", "Ha ii soo dirin (Guriga oo keliya)": "Don't send (Home screen only)", "🔔 Shid ogeysiisyada taleefanka": "🔔 Turn on phone notifications", "Tijaabi hadda": "Test now", "Ogeysiisku wuxuu yimaadaa saacadda aad dooratay marka HantiGo furan yahay, ama marka ugu horreysa ee aad furto saacaddaas kadib. Mar keliya maalintii.": "The notification comes at the time you chose while HantiGo is open, or the first time you open it after that time. Once a day.", "Xusuusinnada waxaad ka maamushaa:": "You manage reminders in:", "Akoon → Xusuusinnada": "Account → Reminders", "📆 Warbixin sannadle ah": "📆 Yearly report", "Sannadka": "Year", "Qorshe": "Plan"});
+/* money notifications (sw v203) */Object.assign(EN,{"📲 Ogeysiisyada lacagta":"📲 Money notifications","Waxay kuu imanayaan xitaa marka HantiGo xiran yahay, kadib marka aad riixdo \"🔔 Shid ogeysiisyada taleefanka\" hal mar.":"They reach you even when HantiGo is closed, after you tap \"🔔 Turn on phone notifications\" once.","📊 Warbixin maalinle: wixii soo galay iyo wixii ka baxay maanta":"📊 Daily summary: money in and money out today","Saacadda":"Time","💸 Isla markiiba marka lacag soo gasho ama ka baxdo":"💸 Right away when money comes in or goes out","📦 Alaab dhammaatay ama dhammaan rabta":"📦 Items out of stock or running low","Tirada \"Ii sheeg marka ay ka yaraato\" ee alaab kasta":"Uses each item's \"Warn me when below\" number","🔔 Hel warbixinta lacagta maalin kasta":"🔔 Get your money summary every day","Wixii soo galay iyo wixii ka baxay maanta ayaa taleefankaaga kuu imanaya, xitaa marka HantiGo xiran yahay.":"Today's money in and money out comes to your phone, even when HantiGo is closed.","Shid ogeysiisyada":"Turn on notifications","Maya, mahadsanid":"No, thanks"});
 /* savings goal presets */
 Object.assign(EN,{"Dooro fikrad yool kayd ah (ikhtiyaari)": "Pick a savings goal idea (optional)", "— Dooro yool ama adigu qor —": "— Pick a goal or type your own —", "Yoolalka qofka / qoyska": "Personal / family goals", "Yoolalka shirkadda / ganacsiga": "Company / business goals", "Kayd degdeg (xaalad lama filaan ah)": "Emergency fund", "Guri ama dhul": "House or land", "Waxbarasho / jaamacad": "Education / university", "Safar ama Xaj": "Travel or Hajj", "Gaari": "Car", "Caafimaad": "Health", "Aroos ama munaasabad": "Wedding or event", "Qalab guri": "Home appliances", "Hawlgab / mustaqbal": "Retirement / future", "Raasamaal ganacsi": "Business capital", "Alaab iyo kayd badeeco": "Stock and inventory", "Qalab iyo mashiinno": "Equipment and machines", "Kirada iyo biilasha": "Rent and bills", "Mushaharka shaqaalaha": "Staff salaries", "Suuq-geyn iyo xayeysiin": "Marketing and advertising", "Ballaarinta ganacsiga": "Business expansion", "Dayactir iyo gurmad": "Repairs and reserve", "Cashuur iyo ruqsado": "Taxes and licences", "Yool kale (magac ii qor)": "Other goal (type a name)", "Hadafka lacagta": "Target amount"});
 /* role dashboards (Shaqaale / Maamule) */
@@ -2274,7 +2286,7 @@ async function syncNow(){
       else{({error}=await sb.rpc("my_save",{upserts:ups,deletes:del}));   // merge item by item, so phone and website never overwrite each other
         if(error&&error.code==="PGRST202")({error}=await sb.from("user_data").upsert({user_id:me.id,items,updated_at:new Date().toISOString()}))}
     }
-    if(!error){ups.forEach(u=>{if(items.find(i=>i.id===u.id)===u)dirty.delete(u.id)});del.forEach(id=>{gone.delete(id);delete goneT[id]});markSeen(items.filter(i=>!dirty.has(i.id)))}
+    if(!error){ups.forEach(u=>{if(items.find(i=>i.id===u.id)===u)dirty.delete(u.id)});del.forEach(id=>{gone.delete(id);delete goneT[id]});markSeen(items.filter(i=>!dirty.has(i.id)));nqSend()}
   }catch(e){error=e}
   syncing=false;
   if(error){syncFail=true;needCheck=true;savePending();setTimeout(scheduleSync,15000);return}
@@ -2300,6 +2312,7 @@ async function put(doc){
     if(ch)doc={...doc,hist}}
   if(i>=0&&doc.kind==="tx"&&!MIGRATING){const old=items[i],c=TX_EDIT_F.filter(f=>String(old[f]??"")!==String(doc[f]??"")).map(f=>[f,old[f]??"",doc[f]??""]);
     if(c.length)doc={...doc,edits:[...(doc.edits||old.edits||[]),{at:new Date().toISOString(),by:me?.email||"",c}].slice(-5)}}
+  if(i<0&&doc.kind==="tx"&&!MIGRATING&&!NO_NOTIFY&&(doc.type==="in"||doc.type==="out")&&doc.cat!=="Kayd"&&doc.note!=="Tusaale")nqAdd(doc.id);
   if(i>=0)items[i]=doc;else items.push(doc);
   doc.u=Date.now();dirty.add(doc.id);gone.delete(doc.id);delete goneT[doc.id];
   saveLocal();render();scheduleSync();
@@ -4041,7 +4054,7 @@ $("budForm").addEventListener("submit",async e=>{e.preventDefault();
 function dayDiff(iso){const a=new Date(today()+"T00:00"),b=new Date(iso+"T00:00");return Math.round((b-a)/864e5)}
 function whenText(k){return k===0?L("maanta","today"):k===1?L("berri","tomorrow"):L(k+" maalmood kadib","in "+k+" days")}
 /* each person picks which reminders they want and when the phone notification comes (saved with the account; staff: on this phone) */
-const REM_DEF={bills:1,billDays:3,budget:1,budPct:80,goals:1,goalDay:20,debts:1,leave:1,daily:0,time:"09:00",when:"all"};
+const REM_DEF={bills:1,billDays:3,budget:1,budPct:80,goals:1,goalDay:20,debts:1,leave:1,daily:0,time:"09:00",when:"all",summary:1,sumTime:"21:00",money:0,stock:1};
 const remKey=()=>"hantigo.rem."+(me?.id||"")+".team";
 function remPrefs(){let o=null;
   if(TEAM){try{o=JSON.parse(localStorage.getItem(remKey())||"null")}catch{}}
@@ -4056,7 +4069,7 @@ async function syncPushPreferences(prefs=remPrefs()){
   const sub=await navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription());
   if(!sub)return;
   const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
-  const {error}=await sb.from("push_preferences").upsert({user_id:me.id,preferences:prefs,timezone,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+  const {error}=await sb.from("push_preferences").upsert({user_id:me.id,preferences:{...prefs,lang:LANG},timezone,updated_at:new Date().toISOString()},{onConflict:"user_id"});
   if(error)throw error;
 }
 async function enableBackgroundPush(){
@@ -4075,13 +4088,50 @@ async function enableBackgroundPush(){
   return subscription;
 }
 
-const REM_CHK={remBills:"bills",remBudget:"budget",remGoals:"goals",remDebts:"debts",remLeave:"leave",remDaily:"daily"};
+/* 📲 money notifications (AM 2026-12-08). After a NEW money entry (Soo galay / Ka baxay) is saved on the server, the
+   Edge Function notify-money pushes it to the account's phones (👤 Shakhsi: the person; 🏢 Shirkad: owner + managers),
+   and, for Shirkad, a 📦 notice when that entry made an item run out or reach its "warn me below" number.
+   Entries made offline are sent after they sync. The server reads the entry itself and decides who gets it.
+   The daily summary (wixii soo galay / ka baxay maanta) is sent by send-reminders at each person's chosen time. */
+let NO_NOTIFY=false;
+const nqKey=()=>"hantigo.nq."+(me?.id||"")+(TEAM?"."+TEAM:"");
+function nqGet(){try{const a=JSON.parse(localStorage.getItem(nqKey())||"[]");return Array.isArray(a)?a.filter(x=>x&&x.id&&Date.now()-(x.t||0)<3*864e5):[]}catch{return[]}}
+function nqSet(a){try{a.length?localStorage.setItem(nqKey(),JSON.stringify(a.slice(-60))):localStorage.removeItem(nqKey())}catch{}}
+function nqAdd(id){if(!me)return;const a=nqGet();if(!a.some(x=>x.id===id)){a.push({id,t:Date.now()});nqSet(a)}}
+let nqBusy=false;
+async function nqSend(){
+  if(nqBusy||!sb||!me||!online())return;
+  const a=nqGet(),ready=a.filter(x=>!dirty.has(x.id)).slice(0,20);if(!ready.length){nqSet(a);return}
+  nqBusy=true;const ids=ready.map(x=>x.id);
+  try{const {error}=await sb.functions.invoke("notify-money",{body:{owner:TEAM||null,ids}});
+    const st=error?.context?.status||0;
+    if(error&&!(st>=400&&st<500)&&st!==503)throw error;          // network / server hiccup: keep and try after the next sync
+    nqSet(nqGet().filter(x=>!ids.includes(x.id)))}             // sent, or nothing to send (not set up / not allowed)
+  catch{}finally{nqBusy=false}
+  if(nqGet().some(x=>!dirty.has(x.id)))setTimeout(nqSend,30000)}
+/* the server needs the chosen language + settings: send them once per opening (only if this device is subscribed) */
+let pushPrefsSent=false;
+function pushPrefsOnce(){if(pushPrefsSent||!me||NATIVE)return;pushPrefsSent=true;syncPushPreferences().catch(()=>{});nqSend()}
+/* Guriga card: ask once to turn on phone notifications so the daily money summary comes even when HantiGo is closed */
+const paKey=()=>"hantigo.pushask."+(me?.id||"");
+function renderPushAsk(){const el=$("pushAsk");if(!el)return;
+  let show=!!me&&!NATIVE&&"Notification" in window&&!!window.PushManager&&"serviceWorker" in navigator&&Notification.permission==="default"&&!STAFF();
+  try{if(localStorage.getItem(paKey()))show=false}catch{}
+  el.hidden=!show}
+$("pushAskNo").addEventListener("click",()=>{try{localStorage.setItem(paKey(),"no")}catch{}renderPushAsk()});
+$("pushAskOn").addEventListener("click",async()=>{try{localStorage.setItem(paKey(),"on")}catch{}
+  let p="default";try{p=await Notification.requestPermission()}catch{}
+  if(p==="granted"){try{await enableBackgroundPush();showBanner(L("✓ Ogeysiisyada waa la shiday. Warbixinta lacagta maalin kasta waa kuu imanaysaa.","✓ Notifications are on. Your daily money summary will come every day."))}
+    catch(e){showBanner(L("Ogeysiisyada browser-ka way shidan yihiin, balse server-ka weli lama diyaarin.","Browser notifications are on, but the push server is not set up yet."))}}
+  renderPushAsk();fillRem()});
+const REM_CHK={remBills:"bills",remBudget:"budget",remGoals:"goals",remDebts:"debts",remLeave:"leave",remDaily:"daily",remSum:"summary",remMoney:"money",remStock:"stock"};
 const REM_SEL={remBillDays:"billDays",remBudPct:"budPct",remGoalDay:"goalDay",remWhen:"when"};
 (()=>{const gd=$("remGoalDay");for(let d=1;d<=28;d++)gd.add(new Option(String(d),String(d)))})();
 function fillRem(){const r=remPrefs(),act=document.activeElement;
   for(const [id,k] of Object.entries(REM_CHK))$(id).checked=!!r[k];
   for(const [id,k] of Object.entries(REM_SEL))if(act!==$(id))$(id).value=String(r[k]);
   if(act!==$("remTime"))$("remTime").value=r.time;
+  if(act!==$("remSumTime"))$("remSumTime").value=r.sumTime;$("remSumTime").disabled=!r.summary;
   $("remBillDays").disabled=!r.bills;$("remBudPct").disabled=!r.budget;$("remGoalDay").disabled=!r.goals;
   const perm="Notification" in window&&!NATIVE?Notification.permission:"na";
   const st=$("remState");
@@ -4089,6 +4139,7 @@ function fillRem(){const r=remPrefs(),act=document.activeElement;
   st.className="pill"+(perm==="granted"&&r.when!=="off"?" ok":"")}
 Object.keys(REM_CHK).forEach(id=>$(id).addEventListener("change",e=>setRem({[REM_CHK[id]]:e.target.checked?1:0})));
 Object.keys(REM_SEL).forEach(id=>$(id).addEventListener("change",e=>{const v=e.target.value;setRem({[REM_SEL[id]]:/^\d+$/.test(v)?Number(v):v})}));
+$("remSumTime").addEventListener("change",e=>{if(/^\d\d:\d\d$/.test(e.target.value))setRem({sumTime:e.target.value})});
 $("remTime").addEventListener("change",e=>{if(/^\d\d:\d\d$/.test(e.target.value)){try{localStorage.removeItem(notifKey())}catch{}setRem({time:e.target.value})}});
 document.addEventListener("click",e=>{const g=e.target.closest("[data-gorem]");if(!g)return;e.preventDefault();
   if(typeof accSecOpen==="function")accSecOpen("rem");else document.querySelector('[data-go="more"]')?.click()});
@@ -4123,7 +4174,7 @@ function renderAlerts(bud){lastBud=bud;
   if(R.daily&&cur&&hhmm()>=R.time&&!mine("tx").some(t=>t.date===today()&&(!STAFF()||isMine(t))))
     out.push(["warn",L("✍️ Maanta weli waxba ma qorin. Ku dar lacagta soo gashay iyo kharashka maanta.","✍️ Nothing entered today yet. Add today's money in and spending.")]);
   $("alerts").innerHTML=out.map(([c,t])=>`<p class="al ${c}">${esc(t)}</p>`).join("");$("alerts").hidden=!out.length;
-  lastAlerts=out;fillRem();maybeNotify(out)}
+  lastAlerts=out;fillRem();maybeNotify(out);renderPushAsk();pushPrefsOnce()}
 const hhmm=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 const notifKey=()=>"hantigo.notified."+(me?.id||"")+"."+MODE+(TEAM?".t":"");
 function remDayOk(R){const w=new Date().getDay();return R.when==="all"||(R.when==="work"&&w!==5)||(R.when==="mon"&&w>=1&&w<=5)}
@@ -4987,7 +5038,8 @@ $("bkIn").addEventListener("change",async e=>{const f=e.target.files?.[0];e.targ
   saveLocal();renderDaily();fillCats();render();scheduleSync();
   $("bkMsg").textContent=L(n+" shay ayaa laga soo celiyay backup-ka.",n+" items restored from the backup.")});
 
-async function addSamples(){
+async function addSamples(){NO_NOTIFY=true;try{return await addSamples0()}finally{NO_NOTIFY=false}}
+async function addSamples0(){
   const y=view.getFullYear(),m=String(view.getMonth()+1).padStart(2,"0");const d=n=>`${y}-${m}-${String(n).padStart(2,"0")}`;
   const now=new Date().toISOString();
   const s=[["in",600,"Mushahar",1,"Tusaale"],["in",150,"Xawaalad la helay",5,"Tusaale"],["out",60,"Hilib",3,"Tusaale"],["out",25,"Bariis",4,"Tusaale"],["out",12,"Caano",7,"Tusaale"],["out",8,"Sonkor",6,"Tusaale"],["out",15,"Malaay",8,"Tusaale"],["out",40,"Gaadiid",8,"Tusaale"],["out",10,"Taleefan",9,"Tusaale"],["out",100,"Qoys (xawaalad)",10,"Tusaale"]];
