@@ -39,7 +39,10 @@ Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROL
 supabase functions deploy push-public-key
 supabase functions deploy send-test-push
 supabase functions deploy send-reminders
+supabase functions deploy notify-money
 ```
+
+`notify-money` keeps "Verify JWT" ON (the app calls it after a new money entry is saved).
 
 `push-public-key` and `send-test-push` require a signed-in user JWT. `send-reminders` has JWT verification disabled in `config.toml` because it is called by the scheduler; it independently requires the secret `x-cron-secret` header.
 
@@ -85,6 +88,15 @@ Check the job with `select * from cron.job;` and inspect `cron.job_run_details` 
 8. Revoke browser notification permission and verify that the UI reports the failure. Remove stale endpoints (HTTP 404/410 are cleaned up by the sender).
 
 Web Push support varies by browser and platform. iOS requires an installed Home Screen web app and user-initiated permission on supported versions. Native Capacitor notifications are not implemented by this Web Push flow.
+
+## Money notifications (2026-12-08, sw v203)
+
+- 📊 Daily summary (default ON, 21:00 local, `preferences.summary` / `sumTime`): sent by `send-reminders` — money in, money out and what is left today. 👤 Shakhsi: own account. 🏢 Shirkad: owner + every manager (Maamule) of the company; staff never. Shirkad also lists items out of stock / at their "warn me below" number. One per device per day (`push_subscriptions.last_summary_on`).
+- 💸 Instant (default OFF, `preferences.money`): `notify-money` pushes each new entry to the same people.
+- 📦 Stock (Shirkad, default ON, `preferences.stock`): `notify-money` pushes when an entry made an item run out or reach its warn number.
+- Re-run `push_notifications.sql` (adds `last_summary_on` and `push_money_sent`). Without it the daily summary is skipped.
+- Payloads contain amounts and the company name; Web Push payloads are encrypted end to end.
+- The Android APK (Capacitor WebView) cannot receive Web Push; APK users see alerts on Guriga only. Background push in the APK needs Firebase Cloud Messaging.
 
 ## Current scope and privacy
 
