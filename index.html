@@ -132,7 +132,7 @@ input,select{width:100%;min-width:0;border:1px solid var(--line);background:var(
 .gpedit{display:grid;gap:8px;padding:10px;border:1px dashed var(--line);border-radius:10px}
 .gplan-hint{margin:0}
 .yrsum{display:grid;gap:8px}.yrsum .yrt{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.yrsum .yrt>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:2px;min-width:0}.yrsum .yrt span{font-size:.8rem;color:var(--muted)}.yrsum .yrt b{font-size:1.05rem;overflow-wrap:anywhere}.yrsum .pos{color:var(--in)}.yrsum .neg{color:var(--out)}.yrbars{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;align-items:end;height:70px;padding-top:4px}.yrbars i{display:block;border-radius:3px 3px 0 0;min-height:2px}.yrbars i.pos{background:var(--in)}.yrbars i.neg{background:var(--out)}.yrbars i.zero{background:var(--line)}.yrlab{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;font-size:.62rem;color:var(--muted);text-align:center}
-.remh{margin:14px 0 2px;font-size:1rem}.pushask{border:1px solid var(--accent);border-radius:14px;padding:12px 14px;display:grid;gap:8px;margin:0 0 12px}.pushask p{margin:0}.pushask .row{display:flex;flex-wrap:wrap;gap:8px}.pushask button{flex:1 1 140px}
+.remh{margin:14px 0 2px;font-size:1rem}.yrq{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:4px}.yrq button{display:grid;gap:2px;text-align:start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink)}.yrq button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.yrq span{font-size:.8rem;color:var(--muted)}.yrq .pos{color:var(--in)}.yrq .neg{color:var(--out)}.pushask{border:1px solid var(--accent);border-radius:14px;padding:12px 14px;display:grid;gap:8px;margin:0 0 12px}.pushask p{margin:0}.pushask .row{display:flex;flex-wrap:wrap;gap:8px}.pushask button{flex:1 1 140px}
 .remlist{display:grid;gap:2px}.remrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:8px 0;border-bottom:1px solid var(--line)}.remrow:last-child{border-bottom:0}.remrow .chk{flex:1 1 220px;min-height:36px}.remrow .chk input{width:20px!important;height:20px}.remsub{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted);flex:0 1 auto}.remsub select{width:auto;min-width:0}html.role-staff #remPanel .no-staff{display:none!important}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .chip{padding:5px 11px;border-radius:99px;font-size:.85rem}
@@ -4706,11 +4706,17 @@ $("teamForm").addEventListener("submit",async e=>{e.preventDefault();
 /* ---------- reports (CSV for Excel, PDF via print) ---------- */
 const repYearNow=()=>Number($("repYear").value)||view.getFullYear();
 const repFileTag=()=>{const r=reportData();return r.from?r.from+"_"+r.to:r.title};
-function repRange(){let a=$("repFromD").value,b=$("repToD").value;const z=n=>String(n).padStart(2,"0"),Y=view.getFullYear(),M=view.getMonth();
+/* 🏢 Shirkad (AM 2026-12-08): quarterly reports Q1–Q4 of the chosen year, same files as the date-range report */
+const repQ=()=>{const m=/^q([1-4])$/.exec($("repPeriod").value);return m?Number(m[1]):0};
+const repIsRange=()=>$("repPeriod").value==="range"||!!repQ();
+const Q_MON=[["Jan","Maa"],["Abr","Juun"],["Luul","Seb"],["Okt","Dis"]],Q_MON_EN=[["Jan","Mar"],["Apr","Jun"],["Jul","Sep"],["Oct","Dec"]];
+const qLabel=(q,y)=>`Q${q} ${y} (${(LANG==="en"?Q_MON_EN:Q_MON)[q-1].join("–")})`;
+function qDates(q,y){const z=n=>String(n).padStart(2,"0"),m1=(q-1)*3+1,m3=m1+2;return [`${y}-${z(m1)}-01`,`${y}-${z(m3)}-${z(new Date(y,m3,0).getDate())}`]}
+function repRange(){if(repQ())return qDates(repQ(),repYearNow());let a=$("repFromD").value,b=$("repToD").value;const z=n=>String(n).padStart(2,"0"),Y=view.getFullYear(),M=view.getMonth();
   if(!a)a=`${Y}-${z(M+1)}-01`;if(!b)b=`${Y}-${z(M+1)}-${z(new Date(Y,M+1,0).getDate())}`;return a>b?[b,a]:[a,b]}
-function reportData(){if($("repPeriod").value==="range"){const [a,b]=repRange();
+function reportData(){if(repIsRange()){const [a,b]=repRange();
     const txs=mine("tx").filter(t=>String(t.date)>=a&&String(t.date)<=b).sort((x,y)=>(x.date+x.created).localeCompare(y.date+y.created));
-    return {txs,yr:false,y:Number(a.slice(0,4)),from:a,to:b,title:rngLabel(a,b)}}
+    return {txs,yr:false,y:Number(a.slice(0,4)),from:a,to:b,title:repQ()?qLabel(repQ(),repYearNow()):rngLabel(a,b)}}
   const yr=$("repPeriod").value==="year",y=repYearNow();
   const txs=mine("tx").filter(t=>yr?String(t.date).slice(0,4)===String(y):inMonth(t)).sort((a,b)=>(a.date+a.created).localeCompare(b.date+b.created));
   return {txs,yr,y,title:yr?L("Sannadka ","Year ")+y:MONTHS[view.getMonth()]+" "+view.getFullYear()}}
@@ -4745,6 +4751,10 @@ function yearSheets(Y){const H=(so,en)=>L(so,en);
     {title:H("Bil kasta: faa'iido, khasaare iyo kayd","Each month: profit, loss and savings"),
      head:[H("Bisha","Month"),H("Soo galay","Money in"),H("Ka baxay","Money out"),H("Faa'iido / khasaare","Profit / loss"),H("Natiijada","Result"),H("Isbeddelka kaydka","Change in savings"),H("Kaydka wadarta","Total savings")],
      rows:[...Y.months.map(r=>[r.name,r.si,-r.so,r.pl,r.n?plWord(r.pl):"—",r.sav,r.tot]),[H("Wadarta","Total"),Y.S.si,-Y.S.so,Y.pl,plWord(Y.pl),Y.S.sav,Y.end]],totalRow:1},
+    ...(MODE==="business"?[{title:H("📊 Rubucyada sannadka (Q1–Q4)","📊 Quarters of the year (Q1–Q4)"),
+     head:[H("Rubuca","Quarter"),H("Soo galay","Money in"),H("Ka baxay","Money out"),H("Faa'iido / khasaare","Profit / loss"),H("Natiijada","Result")],
+     rows:[...[1,2,3,4].map(q=>{const ms=Y.months.slice((q-1)*3,q*3),si=ms.reduce((a,r)=>a+r.si,0),so=ms.reduce((a,r)=>a+r.so,0),pl=ms.reduce((a,r)=>a+r.pl,0),n=ms.reduce((a,r)=>a+r.n,0);
+       return [qLabel(q,Y.y),si,-so,pl,n?plWord(pl):"—"]}),[H("Wadarta","Total"),Y.S.si,-Y.S.so,Y.pl,plWord(Y.pl)]],totalRow:1}]:[]),
     {title:H("Kaydka yool kasta","Savings by goal"),
      head:[H("Yoolka","Goal"),H("Bilowga sannadka","Start of year"),H("La dhigay","Put in"),H("La qaaday","Taken out"),H("Isbeddel","Change"),H("Dhammaadka","End")],
      rows:Y.gl.length?Y.gl.map(g=>[g.name,g.start,g.dep,-g.wd,g.chg,g.end]):[["—","","","","",""]]},
@@ -4758,7 +4768,10 @@ function yearHtml(Y){const sg=v=>`<td class="n" style="white-space:nowrap;color:
   const kb=`<p><b>${esc(plWord(Y.pl))}: ${money(Math.abs(Y.pl))}</b> · ${L(`${Y.plus} bilood faa'iido, ${Y.minus} bilood khasaare`,`${Y.plus} months of profit, ${Y.minus} months of loss`)}${Y.best?` · ${L("Bisha ugu fiican","Best month")}: ${esc(Y.best.name)} (${money(Y.best.pl)})`:""}${Y.worst&&Y.worst!==Y.best?` · ${L("Bisha ugu liidata","Weakest month")}: ${esc(Y.worst.name)} (${Y.worst.pl<0?"−":""}${money(Math.abs(Y.worst.pl))})`:""}<br>${L("Kaydka","Savings")}: ${money(Y.start)} → <b>${money(Y.end)}</b> (${Y.S.sav<0?"−":"+"}${money(Math.abs(Y.S.sav))})</p>`;
   const sh=yearSheets(Y);
   return `${tbl(sh[0])}${kb}<h2>${L("Faa'iido / khasaare bil kasta","Profit / loss each month")}</h2>${bars}${sh.slice(1).map(tbl).join("")}`}
-function renderYearSum(){const on=$("repPeriod").value==="year",rg=$("repPeriod").value==="range";$("repRangeRow").hidden=!rg;
+function repQOpts(){const sel=$("repPeriod"),biz=MODE==="business",has=!!sel.querySelector('option[value="q1"]');
+  if(biz&&!has)sel.insertAdjacentHTML("beforeend",[1,2,3,4].map(q=>`<option value="q${q}">📊 Q${q} · ${esc(L("Rubuca","Quarter"))} ${q} (${esc((LANG==="en"?Q_MON_EN:Q_MON)[q-1].join("–"))})</option>`).join(""));
+  if(!biz&&has){if(repQ())sel.value="month";sel.querySelectorAll('option[value^="q"]').forEach(o=>o.remove())}}
+function renderYearSum(){repQOpts();const on=$("repPeriod").value==="year"||!!repQ(),rg=$("repPeriod").value==="range";$("repRangeRow").hidden=!rg;
   if(rg&&!$("repFromD").value){const [a,b]=repRange();$("repFromD").value=a;$("repToD").value=b}$("repYearRow").hidden=!on;$("repYearSum").hidden=!on;
   const ys=[...new Set([new Date().getFullYear(),view.getFullYear(),...mine("tx").map(t=>Number(String(t.date).slice(0,4))).filter(Boolean)])].sort((a,b)=>b-a);
   const cur=$("repYear").value||String(view.getFullYear());
@@ -4769,7 +4782,10 @@ function renderYearSum(){const on=$("repPeriod").value==="year",rg=$("repPeriod"
     <div><span>${L("Isbeddelka kaydka","Change in savings")}</span><b class="${Y.S.sav<0?"neg":"pos"}">${sv(Y.S.sav)}</b></div>
     <div><span>${L("Bilo faa'iido / khasaare","Profit / loss months")}</span><b>${Y.plus} / ${Y.minus}</b></div></div>
     <div class="yrbars" role="img" aria-label="${esc(L("Faa'iido / khasaare bil kasta","Profit / loss each month"))}">${Y.months.map(r=>`<i class="${!r.n?"zero":r.pl<0?"neg":"pos"}" style="height:${Math.round(Math.abs(r.pl)/max*100)}%" title="${esc(r.name+": "+(r.pl<0?"−":"")+money(Math.abs(r.pl)))}"></i>`).join("")}</div>
-    <div class="yrlab" aria-hidden="true">${Y.months.map(r=>`<span>${esc(r.name.slice(0,3))}</span>`).join("")}</div>`}
+    <div class="yrlab" aria-hidden="true">${Y.months.map(r=>`<span>${esc(r.name.slice(0,3))}</span>`).join("")}</div>`
+    +(MODE==="business"?`<div class="yrq">${[1,2,3,4].map(q=>{const ms=Y.months.slice((q-1)*3,q*3),pl=ms.reduce((a,r)=>a+r.pl,0),n=ms.reduce((a,r)=>a+r.n,0);
+      return `<button type="button" data-repq="${q}" class="${repQ()===q?"on":""}"><span>Q${q} · ${esc((LANG==="en"?Q_MON_EN:Q_MON)[q-1].join("–"))}</span><b class="${!n?"":pl<0?"neg":"pos"}">${n?(pl<0?"−":"+")+money(Math.abs(pl)):"—"}</b></button>`}).join("")}</div>`:"")}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-repq]");if(!b)return;$("repPeriod").value="q"+b.dataset.repq;renderYearSum()});
 $("repPeriod").addEventListener("change",renderYearSum);$("repYear").addEventListener("change",renderYearSum);
 const modeLabel=()=>TEAM?(coName()||companies.find(c=>c.owner_id===TEAM)?.owner_email||L("Shirkad","Business")):MODE==="business"?(coName()||L("Shirkad","Business")):L("Shakhsi","Personal");
 const typeLabel=t=>t==="in"?L("Soo galay","Money in"):L("Ka baxay","Money out");
@@ -4983,7 +4999,7 @@ $("repCsv").addEventListener("click",()=>{const {txs,title,yr,y}=reportData();
     {title:L("Dhaqdhaqaaqa","Transactions"),head,rows},
     histSheet(from)],`HantiGo-${brandName()}-${repFileTag()}`)});
 /* first day of the period the Warbixin tab shows (month, year or chosen dates) */
-function repFrom(){const p=$("repPeriod").value;if(p==="range")return repRange()[0];return p==="year"?repYearNow()+"-01-01":`${view.getFullYear()}-${String(view.getMonth()+1).padStart(2,"0")}-01`}
+function repFrom(){const p=$("repPeriod").value;if(repIsRange())return repRange()[0];return p==="year"?repYearNow()+"-01-01":`${view.getFullYear()}-${String(view.getMonth()+1).padStart(2,"0")}-01`}
 const dayRows=txs=>dayGroups(txs).reverse().map(g=>{const d=dayDate(g.date);return [g.date,d.wd,g.si,-g.so,g.net,String(g.n)]});
 const dayHeadX=()=>[L("Taariikhda","Date"),L("Maalinta","Day"),L("Soo galay","Money in"),L("Ka baxay","Money out"),L("Farqiga","Difference"),L("Qoraal","Entries")];
 function repSums(txs){const a=f=>txs.filter(f).reduce((s,t)=>s+Number(t.amount),0);
