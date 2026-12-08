@@ -6,6 +6,7 @@ import webpush from "npm:web-push@3.6.7";
 //  2. 📊 Daily money summary (preferences.summary, ON unless turned off): what came in and went out today.
 //     👤 Shakhsi: the person's own account.  🏢 Shirkad: the owner, and every Maamule (manager) for each
 //     company they manage. Never staff, never anyone else. Comes even when HantiGo is closed.
+//     Shirkad also gets: 📤 who took (deyn / paid out to a person) and 📥 who handed money in today, and 📦 stock low.
 
 function localParts(date: Date, timeZone: string) {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -24,7 +25,7 @@ const MONTHS_SO = ["Jan", "Feb", "Mar", "Abr", "May", "Jun", "Lul", "Ago", "Seb"
 const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** Today's money in/out for one account part (person or business). */
-function daySummary(items: Item[], mode: "person" | "business", day: string, en: boolean, title: string, r_stock = true) {
+function daySummary(items: Item[], mode: "person" | "business", day: string, en: boolean, title: string, r_stock = true, zone = "UTC") {
   const settings = items.find(i => i?.kind === "settings") || {};
   const cur = settings.currency === "SOS" ? "SOS" : "USD";
   const txs = items.filter(i => i?.kind === "tx" && i.date === day && (i.type === "in" || i.type === "out") &&
@@ -33,11 +34,33 @@ function daySummary(items: Item[], mode: "person" | "business", day: string, en:
   const sum = (a: Item[]) => a.reduce((s, t) => s + (Number(t.amount) || 0), 0);
   const inn = sum(ins), out = sum(outs);
   const stock = mode === "business" && r_stock ? stockLines(items, en) : "";
-  if (!txs.length) return { title, body: (en ? "Nothing was entered today." : "Maanta lacag lama diiwaangelin.") + (stock ? "\n" + stock : "") };
+  const people = mode === "business" ? peopleLines(items, txs, day, en, cur, zone) : "";
+  const extra = (people ? "\n" + people : "") + (stock ? "\n" + stock : "");
+  if (!txs.length) return { title, body: (en ? "No money entered today." : "Maanta lacag lama diiwaangelin.") + extra };
   const body = (en ? "💰 Money in: " : "💰 Soo galay: ") + money(inn, cur) + ` (${ins.length})\n` +
     (en ? "💸 Money out: " : "💸 Ka baxay: ") + money(out, cur) + ` (${outs.length})\n` +
     (inn - out >= 0 ? (en ? "📈 Left today: " : "📈 Maanta ku haray: ") : (en ? "📉 Short today: " : "📉 Maanta khasaare: ")) + money(inn - out, cur);
-  return { title, body: body + (stock ? "\n" + stock : "") };
+  return { title, body: body + extra };
+}
+
+/** 🏢 Shirkad (AM 2026-12-08): who took from the company today and who handed money to it, as recorded.
+ *  📤 took: new debts people owe (deyn / qaansheeg, dir "in") + money paid out to a registered customer/employee.
+ *  📥 gave: money that came in from a named person (sales, debt paid back…). Per name, biggest first. */
+function peopleLines(items: Item[], txs: Item[], day: string, en: boolean, cur: string, zone: string) {
+  const dayOf = (iso: unknown) => { try { const p = localParts(new Date(String(iso)), zone); return p.year + "-" + p.month + "-" + p.day; } catch { return ""; } };
+  const took = new Map<string, number>(), gave = new Map<string, number>();
+  const add = (m: Map<string, number>, n: unknown, v: unknown) => { const k = String(n || "").trim().slice(0, 30); const a = Number(v) || 0; if (k && a > 0) m.set(k, (m.get(k) || 0) + a); };
+  for (const d of items) if (d?.kind === "debt" && d.dir === "in" && (d.mode || "business") === "business" && !d.lost && dayOf(d.created) === day) add(took, d.name, d.amount);
+  // money paid out to a registered person (customer or employee), e.g. salary or advance; shops/companies are not people
+  const key = (v: unknown) => String(v || "").trim().toLowerCase();
+  const persons = new Set(items.filter(i => (i?.kind === "cust" && i.name) || (i?.kind === "bill" && i.who)).map(i => key(i.kind === "cust" ? i.name : i.who)));
+  for (const t of txs) if (t.type === "out" && !t.debtId && persons.has(key(t.place))) add(took, t.place, t.amount);
+  for (const t of txs) if (t.type === "in") add(gave, t.place, t.amount);
+  const list = (m: Map<string, number>) => { const a = [...m].sort((x, y) => y[1] - x[1]); return a.slice(0, 5).map(([n, v]) => n + " " + money(v, cur)).join(", ") + (a.length > 5 ? (en ? ` +${a.length - 5} more` : ` +${a.length - 5} kale`) : ""); };
+  const out: string[] = [];
+  if (took.size) out.push((en ? "📤 People who took: " : "📤 Dadka qaatay: ") + list(took));
+  if (gave.size) out.push((en ? "📥 People who paid in: " : "📥 Dadka u dhiibay shirkadda: ") + list(gave));
+  return out.join("\n");
 }
 
 /** 📦 Shirkad: items that ran out or are at/below their "warn me below" number (same rule as the app). */
@@ -148,14 +171,14 @@ Deno.serve(async (req: Request) => {
       const { data: tm } = email ? await admin.from("team_members").select("owner_id,member_email,role").ilike("member_email", email) : { data: [] };
       const mine = (tm || []).filter(x => String(x.member_email || "").toLowerCase() === email);   // exact match only (ilike treats _ as a wildcard)
       // own account: always, unless it is only a staff login with nothing entered in it
-      if (!mine.length || own.some(i => i?.kind === "tx")) notes.push(daySummary(own, biz ? "business" : "person", localDate, en, head, r.stock !== 0 && r.stock !== false));
+      if (!mine.length || own.some(i => i?.kind === "tx")) notes.push(daySummary(own, biz ? "business" : "person", localDate, en, head, r.stock !== 0 && r.stock !== false, zone));
       {
         for (const t of mine.filter(x => x.role === "manager")) {
           if (t.owner_id === s.user_id) continue;
           const ci = await itemsOf(t.owner_id);
           if (!ci) continue;
           const cst = ci.find(i => i?.kind === "settings") || {};
-          notes.push(daySummary(ci, "business", localDate, en, "🏢 " + (String(cst.coName || "").slice(0, 40) || (en ? "Business" : "Shirkad")), r.stock !== 0 && r.stock !== false));
+          notes.push(daySummary(ci, "business", localDate, en, "🏢 " + (String(cst.coName || "").slice(0, 40) || (en ? "Business" : "Shirkad")), r.stock !== 0 && r.stock !== false, zone));
         }
       }
     }
